@@ -10,3 +10,6 @@
 <!-- LOVABLE:END -->
 
 - AI chat calls go through the server route /api/chat (Groq or OpenRouter per model `provider`); keys stay in server secrets, never in the browser.
+- The built-in AI model list is `src/lib/models.ts` (served at /api/models). Add or remove models there, not in public/new-horizon.html. Tags: `reasoning`, `fast`, `vision` (vision = model accepts images).
+- /api/chat takes an ordered `candidates` list and fails over between them server-side; /api/search uses TAVILY_API_KEY or BRAVE_API_KEY if set, otherwise Wikipedia.
+- After changing public/new-horizon.html, bump the `?v=` number in src/routes/index.tsx.
