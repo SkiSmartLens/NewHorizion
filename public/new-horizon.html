@@ -255,6 +255,10 @@
   const DEFAULT_MODELS = [
     { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', name: 'Nemotron 3', provider: 'openrouter' },
     { id: 'google/gemma-4-31b-it:free', name: 'Gemma 4', provider: 'openrouter' },
+    { id: 'google/gemma-4-26b-a4b-it:free', name: 'Gemma 4 26B', provider: 'openrouter' },
+    { id: 'nvidia/nemotron-3.5-super-vl:free', name: 'Nemotron 3.5 VL', provider: 'openrouter' },
+    { id: 'nvidia/nemotron-3.5-lightning:free', name: 'Nemotron Lightning', provider: 'openrouter' },
+    { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', name: 'Nemotron Nano', provider: 'openrouter' },
     { id: 'openai/gpt-oss-120b', name: 'GPT-OSS 120B', provider: 'groq' },
     { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8', provider: 'groq' }
   ];
@@ -265,7 +269,7 @@
   const FIRST_TOKEN_TIMEOUT = 45e3;   // a model that says nothing for this long is skipped
   const HISTORY_CHAR_BUDGET = 48000;  // keep requests inside small context windows
 
-  let models = store.get('models4', DEFAULT_MODELS).filter(m => m && m.id);
+  let models = store.get('models5', DEFAULT_MODELS).filter(m => m && m.id);
   models.forEach(m => { if (!m.provider) m.provider = providerFor(m.id); });
   DEFAULT_MODELS.forEach(d => { if (!models.some(m => m.id === d.id) && !store.get('removed', []).includes(d.id)) models.push({ ...d }); });
   let chats = store.get('chats', []);
@@ -547,14 +551,19 @@
     const messages = buildMessages(c);
     const order = [c.modelId, ...models.map(m => m.id).filter(id => id !== c.modelId)];
     const tried = [];
-    let lastErr = null;
+    let lastErr = null, hopNote = null;
 
     for (const modelId of order) {
       if (modelId !== c.modelId && isOut(modelId)) continue;
       if (tried.length) {
-        // hand the chat to the next model
-        c.messages.push({ role: 'note', content: `${modelName(tried[tried.length - 1])} ${lastErr && isLimitError(lastErr) ? 'hit its limit' : 'didn’t respond'}, so ${modelName(modelId)} took over` });
-        c.modelId = modelId; save(); addNote(c.messages[c.messages.length - 1].content);
+        // hand the chat to the next model, keeping one summary line per message
+        const skipped = tried.map(modelName);
+        const who = skipped.length === 1 ? `${skipped[0]} ${lastErr && isLimitError(lastErr) ? 'hit its limit' : 'didn’t respond'}`
+          : `${skipped.slice(0, -1).join(', ')} and ${skipped[skipped.length - 1]} couldn’t answer`;
+        const content = `${who}, so ${modelName(modelId)} took over`;
+        if (hopNote) { hopNote.msg.content = content; hopNote.el.textContent = content; }
+        else { const msg = { role: 'note', content }; c.messages.push(msg); hopNote = { msg, el: addNote(content) }; }
+        c.modelId = modelId; save();
       }
       tried.push(modelId);
       liveModel = modelId; renderRelay();
@@ -686,7 +695,7 @@
       return { id, name: (m.name || '').trim() || id.split('/').pop(), provider: providerFor(id) };
     }).filter(m => m.id && !seen.has(m.id) && seen.add(m.id));
     models = cleaned.length ? cleaned : DEFAULT_MODELS.map(m => ({ ...m }));
-    store.set('models4', models);
+    store.set('models5', models);
     store.set('removed', DEFAULT_MODELS.map(d => d.id).filter(id => !models.some(m => m.id === id)));
     chats.forEach(c => { if (!models.some(m => m.id === c.modelId)) c.modelId = models[0].id; });
     save(); closeOverlay('settingsOverlay'); render();
