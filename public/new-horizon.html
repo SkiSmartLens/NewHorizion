@@ -136,13 +136,14 @@
   };
 
   const DEFAULT_MODELS = [
+    { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', name: 'Nemotron 3', provider: 'openrouter' },
+    { id: 'google/gemma-4-31b-it:free', name: 'Gemma 4', provider: 'openrouter' },
     { id: 'openai/gpt-oss-120b', name: 'GPT-OSS 120B (Groq)', provider: 'groq' },
-    { id: 'baidu/ernie-5.5-flash-preview:free', name: 'ERNIE 5.5 (OpenRouter)', provider: 'openrouter' },
     { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8 (Groq)', provider: 'groq' }
   ];
 
   const apiKey = 'server';
-  let models = store.get('models3', DEFAULT_MODELS).filter(m => m.provider);
+  let models = store.get('models4', DEFAULT_MODELS).filter(m => m.provider);
   // make sure built-in models are there for people who saved settings before they were added
   DEFAULT_MODELS.forEach(d => { if (!models.some(m => m.id === d.id)) models.push({ ...d }); });
   let chats = store.get('chats', []);          // [{id, topic, messages:[{role, content, model}], modelId}]
@@ -418,7 +419,7 @@
 
     const cleaned = draftModels.map(m => ({ id: m.id.trim(), name: m.name.trim() || m.id.trim().split('/').pop() })).filter(m => m.id);
     cleaned.forEach(m => { m.provider = (draftModels.find(d => d.id.trim() === m.id) || {}).provider || (m.id.endsWith(':free') ? 'openrouter' : 'groq'); });
-    models = cleaned.length ? cleaned : DEFAULT_MODELS; store.set('models3', models);
+    models = cleaned.length ? cleaned : DEFAULT_MODELS; store.set('models4', models);
     chats.forEach(c => { if (!models.some(m => m.id === c.modelId)) c.modelId = models[0].id; });
     save(); closeSettings(); render();
   };
