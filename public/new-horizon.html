@@ -118,13 +118,8 @@
   <div class="dialog" role="dialog" aria-label="Settings">
     <div class="row"><h2>Settings</h2><button class="x" id="settingsClose" aria-label="Close">✕</button></div>
     <div class="field">
-      <label for="keyInput"><b>OpenRouter API key</b></label>
-      <input id="keyInput" type="password" placeholder="sk-or-v1-…" autocomplete="off">
-      <span class="hint">Saved only in this browser. Get one at openrouter.ai/keys.</span>
-    </div>
-    <div class="field">
       <b>AI models</b>
-      <span class="hint">When one model hits its limit, New Horizon offers the next one and passes your whole chat along. Add any free OpenRouter model ID (they end in <code>:free</code>).</span>
+      <span class="hint">When one model hits its limit, New Horizon offers the next one and passes your whole chat along. Add a model ID — models ending in <code>:free</code> use OpenRouter, others use Groq.</span>
       <div id="modelEditor" style="display:flex;flex-direction:column;gap:6px"></div>
       <button class="btn ghost" id="addModelBtn" type="button">+ Add model</button>
     </div>
@@ -141,12 +136,13 @@
   };
 
   const DEFAULT_MODELS = [
-    { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', name: 'Nemotron 3' },
-    { id: 'google/gemma-4-31b-it:free', name: 'Gemma 4' }
+    { id: 'openai/gpt-oss-120b', name: 'GPT-OSS 120B (Groq)', provider: 'groq' },
+    { id: 'baidu/ernie-5.5-flash-preview:free', name: 'ERNIE 5.5 (OpenRouter)', provider: 'openrouter' },
+    { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8 (Groq)', provider: 'groq' }
   ];
 
-  let apiKey = store.get('key', '');
-  let models = store.get('models', DEFAULT_MODELS);
+  const apiKey = 'server';
+  let models = store.get('models3', DEFAULT_MODELS).filter(m => m.provider);
   // make sure built-in models are there for people who saved settings before they were added
   DEFAULT_MODELS.forEach(d => { if (!models.some(m => m.id === d.id)) models.push({ ...d }); });
   let chats = store.get('chats', []);          // [{id, topic, messages:[{role, content, model}], modelId}]
@@ -290,10 +286,10 @@
 
   async function callModel(c, onDelta) {
     controller = new AbortController();
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const res = await fetch('/api/chat', {
       method: 'POST', signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey, 'X-Title': 'New Horizon AI' },
-      body: JSON.stringify({ model: c.modelId, stream: true, messages: buildMessages(c) })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: (models.find(m => m.id === c.modelId) || {}).provider || 'openrouter', model: c.modelId, messages: buildMessages(c) })
     });
     if (!res.ok) {
       let detail = ''; try { const j = await res.json(); detail = j.error?.message || ''; } catch {}
@@ -311,7 +307,7 @@
         let j; try { j = JSON.parse(data); } catch { continue; }
         if (j.error) { const e = new Error(j.error.message || 'Model error'); e.status = j.error.code; throw e; }
         const d = j.choices?.[0]?.delta || {};
-        onDelta(d.content || '', d.reasoning || '');
+        onDelta(d.content || '', d.reasoning || d.reasoning_content || '');
       }
     }
   }
@@ -336,6 +332,7 @@
         scrollDown();
       });
       if (!text.trim()) throw Object.assign(new Error('The model sent back an empty reply.'), { status: 0 });
+      c.autoHops = 0;
       c.messages.push({ role: 'assistant', content: text, model: modelId, reasoning });
       save();
       if (c.topic === 'New chat') makeTopic(c);
@@ -345,6 +342,9 @@
       else if (+e.status === 401) { addNote('Your API key was not accepted. Check it in Settings.'); }
       else if (isLimitError(e)) {
         outModels[modelId] = Date.now();
+        const nxt = models.find(m => m.id !== modelId && !isOut(m.id));
+        if (nxt && !c.autoHops) { c.autoHops = 0; }
+        if (nxt && (c.autoHops || 0) < models.length) { c.autoHops = (c.autoHops || 0) + 1; save(); switchModel(nxt.id); busy = false; run(); return; }
         c.pendingLimit = { modelId, detail: e.message }; save(); renderModels(); addLimitBanner(c.pendingLimit);
       } else { addNote('Something went wrong: ' + e.message); }
     } finally {
@@ -407,7 +407,7 @@
     });
   }
   function openSettings() {
-    $('keyInput').value = apiKey; draftModels = models.map(m => ({ ...m })); drawModelEditor();
+    draftModels = models.map(m => ({ ...m })); drawModelEditor();
     $('settingsOverlay').classList.add('open');
   }
   const closeSettings = () => $('settingsOverlay').classList.remove('open');
@@ -415,9 +415,10 @@
   $('settingsOverlay').onclick = (e) => { if (e.target.id === 'settingsOverlay') closeSettings(); };
   $('addModelBtn').onclick = () => { draftModels.push({ name: '', id: '' }); drawModelEditor(); };
   $('saveSettings').onclick = () => {
-    apiKey = $('keyInput').value.trim(); store.set('key', apiKey);
+
     const cleaned = draftModels.map(m => ({ id: m.id.trim(), name: m.name.trim() || m.id.trim().split('/').pop() })).filter(m => m.id);
-    models = cleaned.length ? cleaned : DEFAULT_MODELS; store.set('models', models);
+    cleaned.forEach(m => { m.provider = (draftModels.find(d => d.id.trim() === m.id) || {}).provider || (m.id.endsWith(':free') ? 'openrouter' : 'groq'); });
+    models = cleaned.length ? cleaned : DEFAULT_MODELS; store.set('models3', models);
     chats.forEach(c => { if (!models.some(m => m.id === c.modelId)) c.modelId = models[0].id; });
     save(); closeSettings(); render();
   };
@@ -425,7 +426,6 @@
   // ---------- start ----------
   if (!chat()) { if (chats.length) currentId = chats[0].id; else newChat(); }
   render();
-  if (!apiKey) openSettings();
 })();
 </script>
 </body>

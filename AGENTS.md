@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- AI chat calls go through the server route /api/chat (Groq or OpenRouter per model `provider`); keys stay in server secrets, never in the browser.
