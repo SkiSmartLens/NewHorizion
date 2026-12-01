@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>New Horizon AI</title>
+<style>
+  :root{
+    --accent:#4338CA; --accent-soft:#EEF0FF; --ink:#14151A; --muted:#5B5F6B;
+    --line:#E6E8EE; --bg:#F4F5F8; --card:#FFFFFF; --warn-bg:#FFF7ED; --warn-line:#FED7AA; --warn-ink:#7C2D12;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button,input,textarea,select{font:inherit;color:inherit}
+  .app{max-width:760px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg)}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px 10px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.3px}
+  .icon-btn{width:44px;height:44px;border-radius:22px;border:1px solid #E1E3EA;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn:hover{background:#F8F9FB}
+  .topic{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .chip{background:var(--accent-soft);color:#3730A3;font-weight:600;padding:4px 10px;border-radius:999px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+  .msg{max-width:84%;font-size:15px;line-height:1.5;word-wrap:break-word}
+  .user{align-self:flex-end;background:var(--accent);color:#fff;padding:10px 14px;border-radius:16px 16px 4px 16px;white-space:pre-wrap}
+  .bot{align-self:flex-start;display:flex;flex-direction:column;gap:4px}
+  .bot .who{font-size:11px;font-weight:600;color:#166534}
+  .bot .bubble{background:#fff;border:1px solid var(--line);padding:10px 14px;border-radius:16px 16px 16px 4px}
+  .bubble p{margin:0 0 8px}.bubble p:last-child{margin:0}
+  .bubble pre{background:#14151A;color:#F4F5F8;padding:10px;border-radius:8px;overflow-x:auto;font-size:13px}
+  .bubble code{background:#ECEEF3;padding:1px 5px;border-radius:4px;font-size:13px}
+  .bubble pre code{background:none;padding:0}
+  .bubble ul,.bubble ol{margin:4px 0 8px;padding-left:22px}
+  details.think{font-size:12px;color:var(--muted);margin-bottom:6px}
+  details.think summary{cursor:pointer}
+  details.think div{white-space:pre-wrap;padding:6px 0;max-height:200px;overflow:auto}
+  .note{align-self:center;font-size:12px;color:var(--muted);background:#ECEEF3;padding:4px 10px;border-radius:999px;text-align:center}
+  .banner{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;color:var(--warn-ink);font-size:14px;line-height:1.4}
+  .banner .btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{min-height:44px;border:none;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;padding:0 16px;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid #E1E3EA}
+  .btn.accent{background:var(--accent)}
+  .empty{margin:auto;text-align:center;color:var(--muted);max-width:340px;line-height:1.5}
+  .empty h2{color:var(--ink);font-size:20px;margin:0 0 6px}
+  footer{background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+  .models{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+  .model{flex:0 0 auto;min-height:44px;border-radius:12px;border:1px solid #E1E3EA;background:#fff;padding:4px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .model b{font-size:13px}.model span{font-size:11px;font-weight:600;color:#166534}
+  .model.on{border:2px solid var(--accent);background:var(--accent-soft)}
+  .model.out span{color:#9A3412}
+  .composer{display:flex;gap:8px;align-items:flex-end}
+  .composer textarea{flex:1;min-height:44px;max-height:160px;resize:none;border:1px solid #D5D8E0;border-radius:22px;padding:11px 16px;background:#F8F9FB;font-size:15px;line-height:1.4}
+  .send{width:44px;height:44px;border-radius:22px;border:none;background:var(--accent);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+  .send:disabled{opacity:.5;cursor:default}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  /* drawers & dialogs */
+  .overlay{position:fixed;inset:0;background:rgba(20,21,26,.45);display:none;z-index:10}
+  .overlay.open{display:flex}
+  .drawer{background:#fff;width:min(320px,86vw);height:100%;padding:16px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+  .drawer h2,.dialog h2{margin:0;font-size:18px}
+  .chat-item{display:flex;align-items:center;gap:6px}
+  .chat-item button.open{flex:1;text-align:left;min-height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px 12px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chat-item button.open.on{border-color:var(--accent);background:var(--accent-soft)}
+  .dialog-wrap{align-items:center;justify-content:center;padding:16px}
+  .dialog{background:#fff;border-radius:18px;padding:20px;width:min(480px,100%);max-height:90vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+  .field{display:flex;flex-direction:column;gap:6px;font-size:14px}
+  .field input{min-height:44px;border:1px solid #D5D8E0;border-radius:10px;padding:0 12px;background:#F8F9FB}
+  .hint{font-size:12px;color:var(--muted);line-height:1.4}
+  .mrow{display:flex;gap:6px;align-items:center}
+  .mrow input{flex:1;min-width:0;min-height:40px;border:1px solid #D5D8E0;border-radius:10px;padding:0 10px;font-size:13px}
+  .x{width:40px;height:40px;border-radius:10px;border:1px solid #E1E3EA;background:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="row">
+      <div class="brand">
+        <button class="icon-btn" id="menuBtn" aria-label="Saved chats">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14151A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        </button>
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#4338CA"/><path d="M7 22h20" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M11 22a6 6 0 0 1 12 0" fill="none" stroke="#FDBA74" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <h1>New Horizon AI</h1>
+      </div>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14151A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+      </button>
+    </div>
+    <div class="topic"><span>Topic saved:</span><span class="chip" id="topicChip">New chat</span></div>
+  </header>
+
+  <main id="messages" aria-live="polite"></main>
+
+  <footer>
+    <div class="models" id="models"></div>
+    <form class="composer" id="form">
+      <label for="input" class="sr">Message</label>
+      <textarea id="input" rows="1" placeholder="Message…"></textarea>
+      <button class="send" id="sendBtn" type="submit" aria-label="Send">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+  </footer>
+</div>
+
+<!-- Saved chats drawer -->
+<div class="overlay" id="drawerOverlay">
+  <div class="drawer" role="dialog" aria-label="Saved chats">
+    <div class="row"><h2>Your chats</h2><button class="x" id="drawerClose" aria-label="Close">✕</button></div>
+    <button class="btn accent" id="newChatBtn">+ New chat</button>
+    <div id="chatList" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+
+<!-- Settings dialog -->
+<div class="overlay dialog-wrap" id="settingsOverlay">
+  <div class="dialog" role="dialog" aria-label="Settings">
+    <div class="row"><h2>Settings</h2><button class="x" id="settingsClose" aria-label="Close">✕</button></div>
+    <div class="field">
+      <label for="keyInput"><b>OpenRouter API key</b></label>
+      <input id="keyInput" type="password" placeholder="sk-or-v1-…" autocomplete="off">
+      <span class="hint">Saved only in this browser. Get one at openrouter.ai/keys.</span>
+    </div>
+    <div class="field">
+      <b>AI models</b>
+      <span class="hint">When one model hits its limit, New Horizon offers the next one and passes your whole chat along. Add any free OpenRouter model ID (they end in <code>:free</code>).</span>
+      <div id="modelEditor" style="display:flex;flex-direction:column;gap:6px"></div>
+      <button class="btn ghost" id="addModelBtn" type="button">+ Add model</button>
+    </div>
+    <button class="btn accent" id="saveSettings">Save</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- storage (safe) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('nh_' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('nh_' + k, JSON.stringify(v)); } catch {} }
+  };
+
+  const DEFAULT_MODELS = [
+    { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', name: 'Nemotron 3' },
+    { id: 'google/gemma-4-31b-it:free', name: 'Gemma 4' }
+  ];
+
+  let apiKey = store.get('key', '');
+  let models = store.get('models', DEFAULT_MODELS);
+  // make sure built-in models are there for people who saved settings before they were added
+  DEFAULT_MODELS.forEach(d => { if (!models.some(m => m.id === d.id)) models.push({ ...d }); });
+  let chats = store.get('chats', []);          // [{id, topic, messages:[{role, content, model}], modelId}]
+  let outModels = store.get('out', {});        // {modelId: timestamp when limit hit}
+  let currentId = store.get('current', null);
+  let busy = false;
+  let controller = null;
+
+  const $ = (id) => document.getElementById(id);
+  const msgEl = $('messages');
+
+  const save = () => { store.set('chats', chats); store.set('current', currentId); store.set('out', outModels); };
+  const chat = () => chats.find(c => c.id === currentId);
+  const modelName = (id) => (models.find(m => m.id === id) || { name: id.split('/').pop() }).name;
+  // a "limit hit" mark expires after 1 hour so the model can be tried again
+  const isOut = (id) => outModels[id] && Date.now() - outModels[id] < 3600e3;
+
+  function newChat() {
+    const c = { id: 'c' + Date.now(), topic: 'New chat', messages: [], modelId: (models.find(m => !isOut(m.id)) || models[0]).id };
+    chats.unshift(c); currentId = c.id; save(); render();
+  }
+
+  // ---------- tiny safe markdown ----------
+  function esc(s) { return s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+  function md(src) {
+    const blocks = [];
+    let s = src.replace(/```[\w-]*\n?([\s\S]*?)```/g, (_, code) => { blocks.push(code); return '\u0000' + (blocks.length - 1) + '\u0000'; });
+    s = esc(s);
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>')
+         .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+         .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>');
+    const out = []; let list = null;
+    for (const line of s.split('\n')) {
+      const ul = line.match(/^\s*[-*]\s+(.*)/), ol = line.match(/^\s*\d+[.)]\s+(.*)/), h = line.match(/^#{1,6}\s+(.*)/);
+      if (ul || ol) {
+        const t = ul ? 'ul' : 'ol';
+        if (!list || list.t !== t) { if (list) out.push(`</${list.t}>`); list = { t }; out.push(`<${t}>`); }
+        out.push('<li>' + (ul || ol)[1] + '</li>'); continue;
+      }
+      if (list) { out.push(`</${list.t}>`); list = null; }
+      if (h) out.push('<p><b>' + h[1] + '</b></p>');
+      else if (line.trim()) out.push('<p>' + line + '</p>');
+    }
+    if (list) out.push(`</${list.t}>`);
+    return out.join('').replace(/\u0000(\d+)\u0000/g, (_, i) => '<pre><code>' + esc(blocks[+i]) + '</code></pre>');
+  }
+
+  // ---------- rendering ----------
+  function render() {
+    const c = chat();
+    $('topicChip').textContent = c ? c.topic : 'New chat';
+    renderModels(); renderMessages(); renderChatList();
+    $('input').placeholder = 'Message ' + (c ? modelName(c.modelId) : '') + '…';
+  }
+
+  function renderModels() {
+    const c = chat(); const box = $('models'); box.innerHTML = '';
+    models.forEach(m => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'model' + (c && c.modelId === m.id ? ' on' : '') + (isOut(m.id) ? ' out' : '');
+      b.innerHTML = `<b>${esc(m.name)}</b><span>${isOut(m.id) ? 'Limit hit' : 'Free · ready'}</span>`;
+      b.onclick = () => switchModel(m.id);
+      box.appendChild(b);
+    });
+  }
+
+  function renderMessages() {
+    const c = chat(); msgEl.innerHTML = '';
+    if (!apiKey) {
+      msgEl.innerHTML = `<div class="empty"><h2>Welcome to New Horizon AI</h2>Add your OpenRouter API key in Settings to start chatting.<br><br><button class="btn accent" id="goSettings">Open settings</button></div>`;
+      $('goSettings').onclick = openSettings; return;
+    }
+    if (!c || !c.messages.length) {
+      msgEl.innerHTML = `<div class="empty"><h2>What are you working on?</h2>Start a chat. If an AI hits its free limit, switch to another one and it will pick up right where you left off.</div>`;
+      return;
+    }
+    c.messages.forEach(m => {
+      if (m.role === 'user') addUser(m.content);
+      else if (m.role === 'assistant') addBot(m.model, m.content, m.reasoning);
+      else if (m.role === 'note') addNote(m.content);
+    });
+    if (c.pendingLimit) addLimitBanner(c.pendingLimit);
+    scrollDown();
+  }
+
+  function addUser(text) { const d = document.createElement('div'); d.className = 'msg user'; d.textContent = text; msgEl.appendChild(d); }
+  function addNote(text) { const d = document.createElement('div'); d.className = 'note'; d.textContent = text; msgEl.appendChild(d); }
+  function addBot(modelId, text, reasoning) {
+    const w = document.createElement('div'); w.className = 'msg bot';
+    w.innerHTML = `<span class="who">${esc(modelName(modelId))}</span><div class="bubble"></div>`;
+    const b = w.querySelector('.bubble');
+    if (reasoning) { const d = document.createElement('details'); d.className = 'think'; d.innerHTML = '<summary>Thinking</summary><div></div>'; d.querySelector('div').textContent = reasoning; b.appendChild(d); }
+    const body = document.createElement('div'); body.innerHTML = text ? md(text) : '<span style="color:#5B5F6B">…</span>'; b.appendChild(body);
+    msgEl.appendChild(w); return { wrap: w, bubble: b, body };
+  }
+  function addLimitBanner(info) {
+    const c = chat();
+    const next = models.find(m => m.id !== info.modelId && !isOut(m.id));
+    const d = document.createElement('div'); d.className = 'banner';
+    d.innerHTML = `<div><b>${esc(modelName(info.modelId))} hit its limit.</b> ${next ? esc(modelName(next.id)) + ' already knows your topic and can keep going right where you left off.' : 'Add another free model in Settings, or wait a bit and try again.'}</div><div class="btns"></div>`;
+    const btns = d.querySelector('.btns');
+    if (next) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Continue with ' + next.name; b.onclick = () => { switchModel(next.id); resend(); }; btns.appendChild(b); }
+    else { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Add a model'; b.onclick = openSettings; btns.appendChild(b); }
+    const r = document.createElement('button'); r.className = 'btn ghost'; r.textContent = 'Try again'; r.onclick = () => { delete outModels[info.modelId]; resend(); }; btns.appendChild(r);
+    if (info.detail) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = info.detail; d.appendChild(h); }
+    msgEl.appendChild(d); scrollDown();
+  }
+  function scrollDown() { msgEl.scrollTop = msgEl.scrollHeight; }
+
+  function renderChatList() {
+    const box = $('chatList'); box.innerHTML = '';
+    chats.forEach(c => {
+      const row = document.createElement('div'); row.className = 'chat-item';
+      const o = document.createElement('button'); o.className = 'open' + (c.id === currentId ? ' on' : ''); o.textContent = c.topic;
+      o.onclick = () => { currentId = c.id; save(); closeDrawer(); render(); };
+      const del = document.createElement('button'); del.className = 'x'; del.setAttribute('aria-label', 'Delete chat ' + c.topic); del.textContent = '🗑';
+      del.onclick = () => { if (!confirmDelete(c)) return; chats = chats.filter(x => x.id !== c.id); if (currentId === c.id) currentId = chats[0]?.id || null; if (!currentId) newChat(); save(); render(); };
+      row.append(o, del); box.appendChild(row);
+    });
+  }
+  function confirmDelete(c) { return window.confirm('Delete "' + c.topic + '"?'); }
+
+  // ---------- switching ----------
+  function switchModel(id) {
+    const c = chat(); if (!c || c.modelId === id) return;
+    const from = c.modelId; c.modelId = id;
+    if (c.messages.length) c.messages.push({ role: 'note', content: `Switched from ${modelName(from)} to ${modelName(id)} · topic carried over` });
+    c.pendingLimit = null; save(); render();
+  }
+
+  // ---------- API ----------
+  function buildMessages(c) {
+    const sys = `You are New Horizon AI, a friendly helpful assistant. The user's saved topic is: "${c.topic}". ` +
+      `This chat may have been started with a different AI model; earlier assistant replies may come from other models. ` +
+      `Continue naturally from where the conversation left off, without re-introducing yourself.`;
+    const msgs = [{ role: 'system', content: sys }];
+    c.messages.forEach(m => { if (m.role === 'user' || m.role === 'assistant') msgs.push({ role: m.role, content: m.content }); });
+    return msgs;
+  }
+
+  async function callModel(c, onDelta) {
+    controller = new AbortController();
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST', signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey, 'X-Title': 'New Horizon AI' },
+      body: JSON.stringify({ model: c.modelId, stream: true, messages: buildMessages(c) })
+    });
+    if (!res.ok) {
+      let detail = ''; try { const j = await res.json(); detail = j.error?.message || ''; } catch {}
+      const err = new Error(detail || ('HTTP ' + res.status)); err.status = res.status; throw err;
+    }
+    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
+    while (true) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim(); if (data === '[DONE]') return;
+        let j; try { j = JSON.parse(data); } catch { continue; }
+        if (j.error) { const e = new Error(j.error.message || 'Model error'); e.status = j.error.code; throw e; }
+        const d = j.choices?.[0]?.delta || {};
+        onDelta(d.content || '', d.reasoning || '');
+      }
+    }
+  }
+
+  // limit-type errors: rate limit, out of credits/quota, provider overloaded
+  const isLimitError = (e) => [429, 402, 503].includes(+e.status) || /rate.?limit|quota|limit/i.test(e.message || '');
+
+  async function run() {
+    const c = chat(); if (!c || busy) return;
+    busy = true; $('sendBtn').disabled = true;
+    const modelId = c.modelId;
+    const view = addBot(modelId, '', ''); scrollDown();
+    let text = '', reasoning = '', thinkEl = null;
+    try {
+      await callModel(c, (delta, r) => {
+        if (r) {
+          reasoning += r;
+          if (!thinkEl) { thinkEl = document.createElement('details'); thinkEl.className = 'think'; thinkEl.innerHTML = '<summary>Thinking…</summary><div></div>'; view.bubble.prepend(thinkEl); }
+          thinkEl.querySelector('div').textContent = reasoning;
+        }
+        if (delta) { text += delta; view.body.innerHTML = md(text); }
+        scrollDown();
+      });
+      if (!text.trim()) throw Object.assign(new Error('The model sent back an empty reply.'), { status: 0 });
+      c.messages.push({ role: 'assistant', content: text, model: modelId, reasoning });
+      save();
+      if (c.topic === 'New chat') makeTopic(c);
+    } catch (e) {
+      view.wrap.remove();
+      if (e.name === 'AbortError') { /* stopped */ }
+      else if (+e.status === 401) { addNote('Your API key was not accepted. Check it in Settings.'); }
+      else if (isLimitError(e)) {
+        outModels[modelId] = Date.now();
+        c.pendingLimit = { modelId, detail: e.message }; save(); renderModels(); addLimitBanner(c.pendingLimit);
+      } else { addNote('Something went wrong: ' + e.message); }
+    } finally {
+      busy = false; controller = null; $('sendBtn').disabled = false;
+      const p = $('topicChip'); p.textContent = c.topic;
+    }
+  }
+
+  function resend() {
+    const c = chat(); if (!c) return;
+    c.pendingLimit = null; save(); render(); run();
+  }
+
+  // Topic: short title from the first message (no extra API call, so it doesn't use up the free limit)
+  function makeTopic(c) {
+    const first = c.messages.find(m => m.role === 'user'); if (!first) return;
+    let t = first.content.replace(/\s+/g, ' ').trim();
+    t = t.replace(/^(hi|hey|hello|can you|could you|please|help me|i need help with|i want to)[,!.\s]+/i, '');
+    t = t.charAt(0).toUpperCase() + t.slice(1);
+    c.topic = t.length > 40 ? t.slice(0, 38).trim() + '…' : t;
+    save(); $('topicChip').textContent = c.topic; renderChatList();
+  }
+
+  // ---------- events ----------
+  const input = $('input');
+  input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 160) + 'px'; });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('form').requestSubmit(); } });
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = input.value.trim(); if (!text || busy) return;
+    if (!apiKey) { openSettings(); return; }
+    let c = chat(); if (!c) { newChat(); c = chat(); }
+    if (!c.messages.length) msgEl.innerHTML = '';
+    c.pendingLimit = null;
+    c.messages.push({ role: 'user', content: text }); save();
+    if (c.topic === 'New chat' && c.messages.filter(m => m.role === 'user').length === 1) { /* topic set after first reply */ }
+    input.value = ''; input.style.height = 'auto';
+    document.querySelectorAll('.banner').forEach(b => b.remove());
+    addUser(text); run();
+  });
+
+  // drawer
+  const openDrawer = () => { renderChatList(); $('drawerOverlay').classList.add('open'); };
+  const closeDrawer = () => $('drawerOverlay').classList.remove('open');
+  $('menuBtn').onclick = openDrawer; $('drawerClose').onclick = closeDrawer;
+  $('drawerOverlay').onclick = (e) => { if (e.target.id === 'drawerOverlay') closeDrawer(); };
+  $('newChatBtn').onclick = () => { newChat(); closeDrawer(); };
+
+  // settings
+  let draftModels = [];
+  function drawModelEditor() {
+    const box = $('modelEditor'); box.innerHTML = '';
+    draftModels.forEach((m, i) => {
+      const r = document.createElement('div'); r.className = 'mrow';
+      r.innerHTML = `<input aria-label="Model name" placeholder="Name" style="flex:0 0 32%" value="${esc(m.name)}"><input aria-label="Model ID" placeholder="provider/model:free" value="${esc(m.id)}"><button class="x" type="button" aria-label="Remove model">✕</button>`;
+      const [n, id] = r.querySelectorAll('input');
+      n.oninput = () => m.name = n.value; id.oninput = () => m.id = id.value;
+      r.querySelector('button').onclick = () => { draftModels.splice(i, 1); drawModelEditor(); };
+      box.appendChild(r);
+    });
+  }
+  function openSettings() {
+    $('keyInput').value = apiKey; draftModels = models.map(m => ({ ...m })); drawModelEditor();
+    $('settingsOverlay').classList.add('open');
+  }
+  const closeSettings = () => $('settingsOverlay').classList.remove('open');
+  $('settingsBtn').onclick = openSettings; $('settingsClose').onclick = closeSettings;
+  $('settingsOverlay').onclick = (e) => { if (e.target.id === 'settingsOverlay') closeSettings(); };
+  $('addModelBtn').onclick = () => { draftModels.push({ name: '', id: '' }); drawModelEditor(); };
+  $('saveSettings').onclick = () => {
+    apiKey = $('keyInput').value.trim(); store.set('key', apiKey);
+    const cleaned = draftModels.map(m => ({ id: m.id.trim(), name: m.name.trim() || m.id.trim().split('/').pop() })).filter(m => m.id);
+    models = cleaned.length ? cleaned : DEFAULT_MODELS; store.set('models', models);
+    chats.forEach(c => { if (!models.some(m => m.id === c.modelId)) c.modelId = models[0].id; });
+    save(); closeSettings(); render();
+  };
+
+  // ---------- start ----------
+  if (!chat()) { if (chats.length) currentId = chats[0].id; else newChat(); }
+  render();
+  if (!apiKey) openSettings();
+})();
+</script>
+</body>
+</html>
