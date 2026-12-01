@@ -8,7 +8,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <iframe
-      src="/new-horizon.html?v=4"
+      src="/new-horizon.html?v=5"
       title="New Horizon AI"
       className="fixed inset-0 h-screen w-screen border-0"
     />

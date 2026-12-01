@@ -49,6 +49,11 @@
   .model b{font-size:13px}.model span{font-size:11px;font-weight:600;color:#166534}
   .model.on{border:2px solid var(--accent);background:var(--accent-soft)}
   .model.out span{color:#9A3412}
+  .notice{display:flex;gap:7px;align-items:flex-start;font-size:11px;color:var(--muted);line-height:1.35;margin:0}
+  .notice svg{flex:0 0 auto;margin-top:1px}
+  .notice a,.notice button{color:var(--accent);font-weight:600;background:none;border:none;padding:0;font-size:11px;cursor:pointer;text-decoration:underline;font-family:inherit}
+  .disc{font-size:13px;color:var(--ink);line-height:1.55;background:var(--accent-soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0}
+  .disc a{color:var(--accent);font-weight:600}
   .composer{display:flex;gap:8px;align-items:flex-end}
   .composer textarea{flex:1;min-height:44px;max-height:160px;resize:none;border:1px solid #D5D8E0;border-radius:22px;padding:11px 16px;background:#F8F9FB;font-size:15px;line-height:1.4}
   .send{width:44px;height:44px;border-radius:22px;border:none;background:var(--accent);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
@@ -93,6 +98,10 @@
   <main id="messages" aria-live="polite"></main>
 
   <footer>
+    <p class="notice">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+      <span>Free endpoint: please don't upload confidential information or personal data (such as voices or faces of people). Your use is logged. <button type="button" id="discBtn">Read the full notice</button></span>
+    </p>
     <div class="models" id="models"></div>
     <form class="composer" id="form">
       <label for="input" class="sr">Message</label>
@@ -124,6 +133,15 @@
       <button class="btn ghost" id="addModelBtn" type="button">+ Add model</button>
     </div>
     <button class="btn accent" id="saveSettings">Save</button>
+  </div>
+</div>
+
+<!-- Free endpoint notice -->
+<div class="overlay dialog-wrap" id="discOverlay">
+  <div class="dialog" role="dialog" aria-label="Free endpoint notice">
+    <div class="row"><h2>Free endpoint notice</h2><button class="x" id="discClose" aria-label="Close">✕</button></div>
+    <p class="disc">For the free endpoint, please do not upload any confidential information or personal data (such as voices or faces of people). Your use is logged for security purposes and to improve NVIDIA products and services. The logged session data for improvement purposes is not linked to your identity or any persistent identifier. For more information about NVIDIA's data processing practices, see <a href="https://www.nvidia.com/en-us/about-nvidia/privacy-policy/" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. By using this free endpoint, you consent to NVIDIA's collection, recording, and use of such information and the <a href="https://www.nvidia.com/en-us/agreements/api-trial-terms-of-service/" target="_blank" rel="noopener noreferrer">NVIDIA API Trial Terms of Service</a>.</p>
+    <button class="btn accent" id="discOk" type="button">Got it</button>
   </div>
 </div>
 
@@ -414,6 +432,11 @@
   const closeSettings = () => $('settingsOverlay').classList.remove('open');
   $('settingsBtn').onclick = openSettings; $('settingsClose').onclick = closeSettings;
   $('settingsOverlay').onclick = (e) => { if (e.target.id === 'settingsOverlay') closeSettings(); };
+
+  const openDisc = () => $('discOverlay').classList.add('open');
+  const closeDisc = () => $('discOverlay').classList.remove('open');
+  $('discBtn').onclick = openDisc; $('discClose').onclick = closeDisc; $('discOk').onclick = closeDisc;
+  $('discOverlay').onclick = (e) => { if (e.target.id === 'discOverlay') closeDisc(); };
   $('addModelBtn').onclick = () => { draftModels.push({ name: '', id: '' }); drawModelEditor(); };
   $('saveSettings').onclick = () => {
 
