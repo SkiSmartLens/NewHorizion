@@ -13,3 +13,4 @@
 - The built-in AI model list is `src/lib/models.ts` (served at /api/models). Add or remove models there, not in public/new-horizon.html. Tags: `reasoning`, `fast`, `vision` (vision = model accepts images).
 - /api/chat takes an ordered `candidates` list and fails over between them server-side; /api/search uses TAVILY_API_KEY or BRAVE_API_KEY if set, otherwise Wikipedia.
 - After changing public/new-horizon.html, bump the `?v=` number in src/routes/index.tsx.
+- Accounts are username + password: the UI maps a username to a synthetic email (<name>@users.newhorizon.app) with auto-confirm on, since there is no real email; password reset by email is not possible. Guest chats stay in localStorage; signed-in chats save to public.profiles.chats (images stripped).

@@ -227,6 +227,11 @@
   .fine button{background:none;border:none;padding:0;color:var(--accent);font-weight:600;font-size:inherit;text-decoration:underline;text-underline-offset:2px}
 
   /* overlays */
+  .acct-tabs{display:flex;gap:8px}.acct-tabs button{flex:1}
+  .acct-field{display:flex;flex-direction:column;gap:6px;font-size:14px}
+  .acct-field input{min-height:42px;border:1px solid var(--line-strong);border-radius:10px;padding:0 12px;background:var(--surface-2);color:var(--ink);font:inherit}
+  .acct-err{color:#DC2626;font-size:13px;min-height:18px;margin:0}
+  .acct-note{color:var(--muted);font-size:13px;margin:0}
   .overlay{position:fixed;inset:0;background:rgba(10,10,30,.55);display:none;z-index:40;align-items:center;justify-content:center;padding:16px}
   .overlay.open{display:flex}
   .dialog{background:var(--surface);border-radius:20px;padding:22px;width:min(600px,100%);max-height:90vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
@@ -311,6 +316,10 @@
     </div>
     <nav class="chat-list" id="chatList" aria-label="Chats"></nav>
     <div class="side-foot">
+      <button class="side-link" id="accountBtn" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+        <span id="accountLabel">Guest</span>
+      </button>
       <button class="side-link" id="settingsBtn" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
         Models and order
@@ -377,6 +386,30 @@
 </div>
 
 
+<div class="overlay" id="accountOverlay">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="accountTitle" style="width:min(420px,100%)">
+    <div class="row"><h2 id="accountTitle">Welcome to New Horizon AI</h2><button class="x" id="accountClose" type="button" aria-label="Close">✕</button></div>
+    <div id="acctSignedOut">
+      <p class="acct-note">Use it as a guest (chats stay on this device), or make a free account so your chats follow you anywhere.</p>
+      <div class="acct-tabs" style="margin:12px 0">
+        <button class="btn accent" id="tabSignIn" type="button">Sign in</button>
+        <button class="btn" id="tabSignUp" type="button">Create account</button>
+      </div>
+      <form id="acctForm" style="display:flex;flex-direction:column;gap:10px">
+        <label class="acct-field">Username<input id="acctUser" autocomplete="username" required minlength="3" maxlength="24"></label>
+        <label class="acct-field">Password<input id="acctPass" type="password" autocomplete="current-password" required minlength="6"></label>
+        <p class="acct-err" id="acctErr"></p>
+        <button class="btn accent" id="acctSubmit" type="submit">Sign in</button>
+      </form>
+      <button class="btn" id="guestBtn" type="button" style="width:100%;margin-top:10px">Continue as guest</button>
+    </div>
+    <div id="acctSignedIn" style="display:none;flex-direction:column;gap:12px">
+      <p class="acct-note">Signed in as <strong id="acctName"></strong>. Your chats are saved to your account.</p>
+      <button class="btn" id="signOutBtn" type="button">Sign out</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
   // =====================================================================
@@ -419,13 +452,13 @@
   const msgEl = $('messages'), scroller = $('scroller'), input = $('input');
 
   // Saving chats can run out of browser storage once many images pile up: drop the oldest images and retry.
-  function saveChats() {
+  let saveChats = function () {
     if (store.set('chats', chats)) return;
     for (const c of [...chats].reverse()) {
       for (const m of c.messages) if (m.images && m.images.length) { m.imagesDropped = m.images.length; m.images = []; if (store.set('chats', chats)) return; }
     }
   }
-  const save = () => { saveChats(); store.set('current', currentId); store.set('out', outModels); store.set('stats', stats); };
+  const save = () => { saveChats(); cloudSave(); store.set('current', currentId); store.set('out', outModels); store.set('stats', stats); };
   const chat = () => chats.find(c => c.id === currentId);
   const modelById = (id) => models.find(m => m.id === id) || serverModels.find(m => m.id === id);
   const modelName = (id) => (modelById(id) || { name: (id || '').split('/').pop() }).name;
@@ -1276,6 +1309,84 @@
     ['settingsOverlay'].forEach(id => { if ($(id).classList.contains('open')) closeOverlay(id); });
     closeDrawer();
   });
+
+
+  // =====================================================================
+  // accounts: guest (this device only) or username + password (chats saved to the account)
+  // =====================================================================
+  const SB_URL = 'https://c--914461a4-3309-4c0b-935a-b5a48a75f226-prod.lovable.cloud';
+  const SB_KEY = 'sb_publishable_C3HAJhMdtK7IrXyG-VO0qg_WAhelOS_';
+  let sb = null, account = null, guestChats = null, cloudTimer = null, signUpMode = false;
+  const toEmail = (u) => u.trim().toLowerCase() + '@users.newhorizon.app';
+  const sbReady = import('https://esm.sh/@supabase/supabase-js@2').then(m => { sb = m.createClient(SB_URL, SB_KEY); return sb; });
+  function cloudSave() {
+    if (!account || !sb) return;
+    clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(() => {
+      const slim = chats.map(c => ({ ...c, messages: c.messages.map(m => m.images && m.images.length ? { ...m, images: [], imagesDropped: m.images.length } : m) }));
+      sb.from('profiles').update({ chats: slim, updated_at: new Date().toISOString() }).eq('id', account.id).then(() => {});
+    }, 1200);
+  }
+  function drawAccount() {
+    $('accountLabel').textContent = account ? 'Account: ' + account.username : 'Guest · Sign in';
+    $('acctSignedOut').style.display = account ? 'none' : 'block';
+    $('acctSignedIn').style.display = account ? 'flex' : 'none';
+    $('acctName').textContent = account ? account.username : '';
+    $('accountTitle').textContent = account ? 'Your account' : 'Welcome to New Horizon AI';
+  }
+  async function enterAccount(user) {
+    const { data } = await sb.from('profiles').select('username, chats').eq('id', user.id).maybeSingle();
+    if (!account) guestChats = chats;
+    account = { id: user.id, username: data?.username || (user.email || '').split('@')[0] };
+    chats = Array.isArray(data?.chats) ? data.chats : [];
+    if (!chats.length) { const c = { id: 'c' + Date.now(), topic: 'New chat', messages: [], modelId: 'auto' }; chats = [c]; }
+    currentId = chats[0].id; drawAccount(); render();
+  }
+  function leaveAccount() {
+    account = null; chats = guestChats || store.get('chats', []); guestChats = null;
+    if (!chats.length) chats = [{ id: 'c' + Date.now(), topic: 'New chat', messages: [], modelId: 'auto' }];
+    currentId = chats[0].id; drawAccount(); render();
+  }
+  // guest chats keep using this device's storage; account chats never overwrite them
+  const _saveChats = saveChats;
+  saveChats = function () { if (!account) _saveChats(); };
+  function setMode(up) {
+    signUpMode = up;
+    $('tabSignIn').className = 'btn' + (up ? '' : ' accent'); $('tabSignUp').className = 'btn' + (up ? ' accent' : '');
+    $('acctSubmit').textContent = up ? 'Create account' : 'Sign in';
+    $('acctPass').autocomplete = up ? 'new-password' : 'current-password'; $('acctErr').textContent = '';
+  }
+  $('tabSignIn').onclick = () => setMode(false); $('tabSignUp').onclick = () => setMode(true);
+  $('accountBtn').onclick = () => { drawAccount(); closeDrawer(); openOverlay('accountOverlay'); };
+  const closeAcct = () => { store.set('welcomed', true); closeOverlay('accountOverlay'); };
+  $('accountClose').onclick = closeAcct; $('guestBtn').onclick = closeAcct;
+  $('acctForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const u = $('acctUser').value.trim(), p = $('acctPass').value, err = $('acctErr');
+    if (!/^[a-zA-Z0-9_.-]{3,24}$/.test(u)) { err.textContent = 'Usernames are 3–24 letters, numbers, dots, dashes or underscores.'; return; }
+    err.textContent = ''; $('acctSubmit').disabled = true;
+    try {
+      await sbReady;
+      const res = signUpMode
+        ? await sb.auth.signUp({ email: toEmail(u), password: p, options: { data: { username: u } } })
+        : await sb.auth.signInWithPassword({ email: toEmail(u), password: p });
+      if (res.error) {
+        const m = res.error.message || '';
+        err.textContent = /already registered|exists/i.test(m) ? 'That username is taken.' : /invalid login/i.test(m) ? 'Wrong username or password.' : /weak|easy to guess/i.test(m) ? 'That password is too common. Pick a harder one.' : /password/i.test(m) ? 'Password needs at least 6 characters.' : 'Something went wrong. Try again.';
+        return;
+      }
+      if (res.data.user) { await enterAccount(res.data.user); $('acctPass').value = ''; closeAcct(); }
+    } catch { err.textContent = 'Could not reach the server. Try again.'; }
+    finally { $('acctSubmit').disabled = false; }
+  };
+  $('signOutBtn').onclick = async () => { clearTimeout(cloudTimer); if (sb) await sb.auth.signOut(); leaveAccount(); closeOverlay('accountOverlay'); };
+  $('accountOverlay').addEventListener('click', (e) => { if (e.target.id === 'accountOverlay') closeAcct(); });
+  sbReady.then(async () => {
+    const { data } = await sb.auth.getSession();
+    if (data.session?.user) await enterAccount(data.session.user);
+    else if (!store.get('welcomed', false)) { drawAccount(); openOverlay('accountOverlay'); }
+  }).catch(() => {});
+  drawAccount();
 
   setInterval(() => { if (!busy) renderRelay(); }, 60e3);
 
