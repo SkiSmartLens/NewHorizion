@@ -189,8 +189,6 @@
   /* empty state: the horizon */
   .empty{margin:auto 0;padding:24px 0 8px;display:flex;flex-direction:column;gap:22px}
   .hero{display:block;width:100%;height:auto;max-height:132px;overflow:visible}
-  .hero .rise{animation:rise 1.5s cubic-bezier(.2,.75,.2,1) both}
-  .hero .reflect{animation:fadein .9s 1s both}
   .hero .star{fill:var(--muted);opacity:.45}
   @keyframes rise{from{transform:translateY(52px)}}
   @keyframes fadein{from{opacity:0}}
@@ -254,6 +252,83 @@
   .disc a{color:var(--accent);font-weight:600}
   .backdrop{display:none}
 
+
+  /* ---------- motion: everything here answers something the person did or something that changed ---------- */
+  @keyframes up{from{opacity:0;transform:translateY(10px)}}
+  @keyframes userIn{from{opacity:0;transform:translateY(10px) scale(.96)}}
+  @keyframes pop{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+  @keyframes bump{40%{transform:scale(1.08)}}
+  @keyframes shimmer{to{background-position:-200% 0}}
+  @keyframes glow{50%{opacity:.35;transform:scale(.7)}}
+  @keyframes twinkle{50%{opacity:.1}}
+  @keyframes breathe{50%{opacity:.65}}
+  @keyframes drop{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-2px)}80%{transform:translateX(1px)}}
+  @keyframes baton{from{background-position:100% 0}to{background-position:-100% 0}}
+  @keyframes sunbob{0%,100%{transform:translateY(8px)}50%{transform:translateY(0)}}
+  @keyframes dialogIn{from{opacity:0;transform:translateY(14px) scale(.97)}}
+
+  .user-wrap.enter{animation:userIn .34s cubic-bezier(.2,.8,.2,1) both;transform-origin:100% 100%}
+  .bot.enter,.pair-wrap.enter{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
+  .pair .bot.enter:nth-child(2){animation-delay:.09s}
+  .note.enter{animation:up .35s ease-out both}
+
+  /* a reply in progress: the name shimmers like light on water, a small sun trails the text */
+  .bot.live .who{background:linear-gradient(90deg,var(--muted) 0%,var(--muted) 35%,var(--dawn) 50%,var(--muted) 65%,var(--muted) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 1.6s linear infinite}
+  .streaming > :last-child::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--dawn);box-shadow:0 0 8px 2px rgba(251,146,60,.5);vertical-align:1px;animation:glow 1s ease-in-out infinite}
+  .streaming > .code:last-child::after,.streaming > table:last-child::after{display:none}
+
+  /* thinking: a tiny sun bobbing on the horizon */
+  .sunload{position:relative;display:inline-block;width:28px;height:16px;overflow:hidden;vertical-align:middle}
+  .sunload::before{content:"";position:absolute;left:9px;top:2px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#FFE4C2,#FB923C);box-shadow:0 0 8px rgba(251,146,60,.6);animation:sunbob 1.6s ease-in-out infinite}
+  .sunload::after{content:"";position:absolute;left:0;right:0;top:11px;height:5px;background:var(--bg);border-top:2px solid var(--dawn)}
+  .pair .sunload::after{background:var(--surface)}
+
+  /* finished answer: sources arrive one by one */
+  .sources.fresh .source{animation:up .35s cubic-bezier(.2,.8,.2,1) both}
+  .sources.fresh .source:nth-child(2){animation-delay:.05s}.sources.fresh .source:nth-child(3){animation-delay:.1s}
+  .sources.fresh .source:nth-child(4){animation-delay:.15s}.sources.fresh .source:nth-child(5){animation-delay:.2s}.sources.fresh .source:nth-child(6){animation-delay:.25s}
+  .actions.fresh{animation:fadein .5s .2s both}
+  .source{transition:border-color .2s,transform .2s}
+  .source:hover{transform:translateY(-1px)}
+
+  /* the relay: a model that fails shakes, the next one catches the baton */
+  .hop{transition:background-color .25s,border-color .25s,color .25s}
+  .hop.drop{animation:drop .5s ease-out both;animation-delay:var(--d,0ms)}
+  .hop.catch{animation:bump .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms)}
+  .hop.catch::before{height:2px;background:linear-gradient(90deg,var(--line) 0%,var(--dawn) 50%,var(--line) 100%);background-size:200% 100%;animation:baton .7s ease-out both;animation-delay:var(--d,0ms)}
+
+  /* composer, send, starters, dialogs */
+  .composer{transition:border-color .2s,box-shadow .3s}
+  .composer:focus-within{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent),0 12px 32px -16px var(--shadow)}
+  .send{transition:transform .12s ease,filter .2s}
+  .send:active:not(:disabled){transform:scale(.88)}
+  .send svg{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
+  .tool-btn{transition:background-color .2s,color .2s,border-color .2s}
+  .tool-btn[aria-pressed=true] svg{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
+  .starter{transition:transform .2s ease,box-shadow .2s ease,border-color .2s}
+  .starter:hover{transform:translateY(-2px);box-shadow:0 12px 26px -18px var(--shadow)}
+  .starter:active{transform:translateY(0) scale(.99)}
+  .overlay.open{animation:fadein .2s ease-out}
+  .overlay.open .dialog{animation:dialogIn .3s cubic-bezier(.2,.8,.2,1)}
+  .act.done,.copy-code.done{color:var(--accent-text)}
+  .act.done::before,.copy-code.done::before{content:"\2713";display:inline-block;margin-right:2px;animation:pop .3s cubic-bezier(.2,.8,.2,1)}
+  .chat-item{transition:background-color .15s}
+
+  /* the start screen: one sunrise, then the words and suggestions follow */
+  .hero .star{animation:twinkle 4.5s ease-in-out infinite}
+  .hero .star:nth-of-type(2){animation-delay:1.2s}.hero .star:nth-of-type(3){animation-delay:2.1s}.hero .star:nth-of-type(4){animation-delay:.6s}.hero .star:nth-of-type(5){animation-delay:3s}
+  .hero .glow{animation:breathe 5s 1.6s ease-in-out infinite}
+  .empty.play .hero .rise{animation:rise 1.5s cubic-bezier(.2,.75,.2,1) both}
+  .empty.play .hero .reflect{animation:fadein .9s 1s both}
+  .empty.play h2{animation:up .6s .55s cubic-bezier(.2,.8,.2,1) both}
+  .empty.play > p{animation:up .6s .7s cubic-bezier(.2,.8,.2,1) both}
+  .empty.play .starter{animation:up .5s cubic-bezier(.2,.8,.2,1) both}
+  .empty.play .starter:nth-child(1){animation-delay:.85s}.empty.play .starter:nth-child(2){animation-delay:.93s}
+  .empty.play .starter:nth-child(3){animation-delay:1.01s}.empty.play .starter:nth-child(4){animation-delay:1.09s}
+
+  /* theme change: the new theme spreads out from the button (see applyTheme) */
+  ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
   @media (max-width:860px){
     .shell{grid-template-columns:1fr}
     aside{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:30;transform:translateX(-102%);transition:transform .22s ease-out}
@@ -273,7 +348,7 @@
     .mode{font-size:11.5px;margin-top:6px}
     .mrow input.name{flex-basis:34%}
   }
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -446,6 +521,7 @@
   let currentId = store.get('current', null);
   let prefs = Object.assign({ web: false, two: false }, store.get('prefs', {}));
   let theme = store.get('theme', 'system');
+  let fullRender = false, freshIdx = -1; const heroPlayed = new Set(), relayFx = {};
   let busy = false, liveModels = new Set(), userStop = null, pending = [], findQuery = '', renamingId = null;
 
   const $ = (id) => document.getElementById(id);
@@ -601,6 +677,8 @@
       const out = outInfo(m.id), on = pinned === m.id;
       b.className = 'hop' + (on ? ' on' : '') + (out ? ' out' : '') + (liveModels.has(m.id) ? ' live' : '');
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const fx = relayFx[m.id], age = fx ? Date.now() - fx.t : 1e9;
+      if (age < 900) { b.classList.add(fx.type); b.style.setProperty('--d', -age + 'ms'); }
       b.title = hopTitle(m);
       b.innerHTML = `<span class="dot"></span>${esc(m.name)}${out ? ` · ${minsLeft(m.id)}m` : ''}`;
       b.onclick = () => { if (busy) return; if (out) delete outModels[m.id]; pinModel(on ? 'auto' : m.id); };
@@ -618,9 +696,21 @@
   ];
 
   function renderMessages() {
-    const c = chat(); msgEl.innerHTML = '';
+    fullRender = true;
+    try { renderMessagesInner(); } finally { fullRender = false; freshIdx = -1; }
+  }
+  function renderMessagesInner() {
+    const c = chat();
+    // keep the start screen in place on re-renders so its sunrise isn't cut short
+    const shown = msgEl.querySelector('.empty');
+    if ((!c || !c.messages.length) && shown && shown.dataset.chat === (c ? c.id : '')) {
+      shown.querySelector('.count').textContent = models.length; return;
+    }
+    msgEl.innerHTML = '';
     if (!c || !c.messages.length) {
       const e = document.createElement('div'); e.className = 'empty';
+      if (c && !heroPlayed.has(c.id)) { heroPlayed.add(c.id); e.classList.add('play'); }
+      e.dataset.chat = c ? c.id : '';
       e.innerHTML = `<svg class="hero" viewBox="0 0 740 132" aria-hidden="true" focusable="false">
           <defs>
             <clipPath id="hero-sky"><rect width="740" height="96"/></clipPath>
@@ -629,7 +719,7 @@
           </defs>
           <circle class="star" cx="220" cy="22" r="1.6"/><circle class="star" cx="318" cy="48" r="1.2"/><circle class="star" cx="430" cy="16" r="1.8"/><circle class="star" cx="560" cy="40" r="1.2"/><circle class="star" cx="660" cy="20" r="1.5"/>
           <g clip-path="url(#hero-sky)"><g class="rise">
-            <circle cx="84" cy="96" r="84" fill="url(#hero-glow)"/>
+            <circle class="glow" cx="84" cy="96" r="84" fill="url(#hero-glow)"/>
             <circle cx="84" cy="96" r="46" fill="url(#nh-sun)"/>
           </g></g>
           <rect x="0" y="95" width="740" height="2" rx="1" fill="url(#hero-line)"/>
@@ -640,7 +730,7 @@
           </g>
         </svg>
         <h2>What are you working on?</h2>
-        <p>Ask anything, attach a photo, or search the web. ${models.length} free AI models work as a team: each message goes to the one best suited to it, and if one runs out or stumbles, the next picks up without you losing a word.</p>
+        <p>Ask anything, attach a photo, or search the web. <span class="count">${models.length}</span> free AI models work as a team: each message goes to the one best suited to it, and if one runs out or stumbles, the next picks up without you losing a word.</p>
         <div class="starters"></div>`;
       const box = e.querySelector('.starters');
       STARTERS.forEach(([t, q]) => {
@@ -659,6 +749,7 @@
         const v = addBot(m.model, m.content, m.reasoning, m.sources);
         v.who.textContent = whoLabel(m);
         addActions(v.col, m, i === lastIdx);
+        if (i === freshIdx) v.col.querySelectorAll('.sources, .actions').forEach(x => x.classList.add('fresh'));
       }
       else if (m.role === 'note') addNote(m.content, m.warn);
     });
@@ -674,7 +765,7 @@
   }
 
   function addUser(m, idx) {
-    const w = document.createElement('div'); w.className = 'user-wrap';
+    const w = document.createElement('div'); w.className = 'user-wrap' + (fullRender ? '' : ' enter');
     if ((m.images && m.images.length) || m.imagesDropped) {
       const g = document.createElement('div'); g.className = 'user-imgs';
       (m.images || []).forEach(src => { const im = document.createElement('img'); im.src = src; im.alt = 'Attached image'; g.appendChild(im); });
@@ -690,15 +781,15 @@
     }
     msgEl.appendChild(w); return w;
   }
-  function addNote(text, warn) { const d = document.createElement('div'); d.className = 'note' + (warn ? ' warn' : ''); d.textContent = text; msgEl.appendChild(d); return d; }
+  function addNote(text, warn) { const d = document.createElement('div'); d.className = 'note' + (warn ? ' warn' : '') + (fullRender ? '' : ' enter'); d.textContent = text; msgEl.appendChild(d); return d; }
   function addBot(modelId, text, reasoning, sources, parent) {
-    const w = document.createElement('div'); w.className = 'bot';
+    const w = document.createElement('div'); w.className = 'bot' + (fullRender ? '' : ' enter');
     w.innerHTML = `<div class="avatar">${AVATAR}</div><div class="bot-col"><span class="who"></span><div class="bubble"></div></div>`;
     const who = w.querySelector('.who'); who.textContent = modelId ? modelName(modelId) : 'New Horizon';
     const b = w.querySelector('.bubble');
     if (reasoning) b.appendChild(thinkBlock(reasoning, false));
     const body = document.createElement('div');
-    body.innerHTML = text ? md(text, sources) : '<span class="typing" aria-label="Thinking"><i></i><i></i><i></i></span>';
+    body.innerHTML = text ? md(text, sources) : '<span class="status"><span class="sunload" aria-hidden="true"></span><span class="sr">Thinking</span></span>';
     b.appendChild(body);
     const col = w.querySelector('.bot-col');
     if (sources && sources.length) col.appendChild(sourceList(sources));
@@ -725,8 +816,8 @@
   function actBtn(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = label; b.onclick = fn; return b; }
   function copyBtn(text) {
     const b = actBtn('Copy', async () => {
-      try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
-      setTimeout(() => b.textContent = 'Copy', 1500);
+      try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; b.classList.add('done'); } catch { b.textContent = 'Copy failed'; }
+      setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1500);
     });
     return b;
   }
@@ -830,9 +921,12 @@
     const b = $('sendBtn');
     b.classList.toggle('stop', busy);
     b.setAttribute('aria-label', busy ? 'Stop' : 'Send');
-    b.innerHTML = busy
-      ? '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect width="14" height="14" rx="3"/></svg>'
-      : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+    if (b.dataset.state !== String(busy)) {
+      b.dataset.state = String(busy);
+      b.innerHTML = busy
+        ? '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect width="14" height="14" rx="3"/></svg>'
+        : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+    }
     const c = chat();
     const pinned = c && c.modelId !== 'auto' ? modelName(c.modelId) : null;
     input.placeholder = !c || !c.messages.length ? (pinned ? `Ask ${pinned}…` : 'Ask anything…') : (pinned ? `Reply to ${pinned}…` : 'Reply…');
@@ -961,7 +1055,12 @@
 
   // Streams one answer into a bot view: the server fails over between models, and if the answer
   // gets cut off part-way this picks it up again with another round (up to MAX_CONTINUES).
-  async function answerInto(view, ranked, baseMessages, sources, turnSignal, opts = {}) {
+  async function answerInto(view, ...rest) {
+    view.wrap.classList.add('live');
+    try { return await answerIntoInner(view, ...rest); }
+    finally { view.wrap.classList.remove('live'); view.body.classList.remove('streaming'); }
+  }
+  async function answerIntoInner(view, ranked, baseMessages, sources, turnSignal, opts = {}) {
     let text = '', reasoning = '', model = null, thinkEl = null, rounds = 0, lastError = null;
     const continuedBy = [], skipped = [];
     let note = null, pool = ranked, msgs = baseMessages;
@@ -970,9 +1069,9 @@
       let roundModel = null;
       const r = await streamChat(pool, msgs, turnSignal, {
         event(ev) {
-          if (ev.nh === 'trying') { liveModels.add(ev.model); renderRelay(); if (!text) view.who.textContent = modelName(ev.model); }
+          if (ev.nh === 'trying') { liveModels.add(ev.model); if (skipped.length || rounds) relayFx[ev.model] = { type: 'catch', t: Date.now() }; renderRelay(); if (!text) view.who.textContent = modelName(ev.model); }
           if (ev.nh === 'failed') {
-            liveModels.delete(ev.model); recordFail(ev.model, ev.limit); lastError = ev.error; skipped.push(ev.model); renderRelay();
+            relayFx[ev.model] = { type: 'drop', t: Date.now() }; liveModels.delete(ev.model); recordFail(ev.model, ev.limit); lastError = ev.error; skipped.push(ev.model); renderRelay();
           }
           if (ev.nh === 'start') {
             roundModel = ev.model; recordOk(ev.model, ev.ms || 0); renderRelay();
@@ -982,7 +1081,7 @@
               const names = [...new Set(skipped)].map(modelName);
               const who = names.length === 1 ? `${names[0]} couldn\u2019t answer` : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} couldn\u2019t answer`;
               const content = `${who}, so ${modelName(ev.model)} took over`;
-              if (!note) { note = document.createElement('div'); note.className = 'note'; (opts.noteParent || msgEl).insertBefore(note, view.wrap); }
+              if (!note) { note = document.createElement('div'); note.className = 'note enter'; (opts.noteParent || msgEl).insertBefore(note, view.wrap); }
               note.textContent = content; opts.onNote && opts.onNote(content);
             }
           }
@@ -993,7 +1092,7 @@
             if (!thinkEl) { thinkEl = thinkBlock('', true); view.bubble.prepend(thinkEl); }
             thinkEl.querySelector('div').textContent = reasoning;
           }
-          if (t) { text += t; paint(); }
+          if (t) { text += t; paint(); view.body.classList.add('streaming'); }
           scrollDown();
         }
       });
@@ -1039,7 +1138,7 @@
     const kind = classify(u.content || '', hasImages);
     const ranked = rankModels(kind, c.modelId, opts.avoid);
 
-    const finish = () => { busy = false; userStop = null; liveModels.clear(); save(); render(); };
+    const finish = () => { busy = false; userStop = null; liveModels.clear(); if (c.messages.length && c.messages[c.messages.length - 1].role === 'assistant') freshIdx = c.messages.length - 1; save(); render(); };
     if (!ranked.length) { c.pendingFail = { vision: kind === 'vision', detail: '' }; return finish(); }
 
     // web search: always when the globe is on, otherwise for clearly time-sensitive questions
@@ -1047,7 +1146,7 @@
     const wantSearch = prefs.web || RECENT_RE.test(u.content || '');
     let view = null;
     if (wantSearch && u.content) {
-      view = addBot(null, '', ''); view.body.innerHTML = '<span class="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>Searching the web…</span>';
+      view = addBot(null, '', ''); view.body.innerHTML = '<span class="status"><span class="sunload" aria-hidden="true"></span>Searching the web…</span>';
       scrollDown(true);
       const found = await webSearch(u.content, turn.signal);
       if (turn.signal.aborted) { view.wrap.remove(); return finish(); }
@@ -1074,7 +1173,7 @@
 
     // ask two: split the ranked list so each side has its own backups
     const sideA = ranked.filter((_, i) => i % 2 === 0), sideB = ranked.filter((_, i) => i % 2 === 1);
-    const wrap = document.createElement('div'); wrap.className = 'pair-wrap';
+    const wrap = document.createElement('div'); wrap.className = 'pair-wrap enter';
     wrap.innerHTML = '<div class="pair-head"><span>Asking two models…</span></div>';
     const grid = document.createElement('div'); grid.className = 'pair'; grid.style.marginTop = '10px'; wrap.appendChild(grid);
     msgEl.appendChild(wrap); scrollDown(true);
@@ -1219,7 +1318,9 @@
     if (pending.length) msg.images = pending.slice();
     c.messages.push(msg); save();
     input.value = ''; grow(); pending = []; renderAttachments();
-    renderMessages(); renderChatList(); runTurn();
+    renderMessages(); renderChatList();
+    const uw = msgEl.querySelectorAll('.user-wrap'); uw[uw.length - 1]?.classList.add('enter');
+    runTurn();
   }
   $('form').addEventListener('submit', (e) => { e.preventDefault(); if (busy) { userStop && userStop(); return; } send(); });
   $('attachBtn').onclick = () => $('fileInput').click();
@@ -1235,8 +1336,8 @@
   // copy buttons on code blocks
   msgEl.addEventListener('click', async (e) => {
     const b = e.target.closest('.copy-code'); if (!b) return;
-    try { await navigator.clipboard.writeText(b.nextElementSibling.textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
-    setTimeout(() => b.textContent = 'Copy', 1500);
+    try { await navigator.clipboard.writeText(b.nextElementSibling.textContent); b.textContent = 'Copied'; b.classList.add('done'); } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1500);
   });
 
   // sidebar
@@ -1253,7 +1354,16 @@
   // theme
   const THEMES = ['system', 'light', 'dark'], THEME_LABEL = { system: 'Theme: match device', light: 'Theme: light', dark: 'Theme: dark' };
   const applyTheme = () => { document.documentElement.dataset.theme = theme; $('themeLabel').textContent = THEME_LABEL[theme]; };
-  $('themeBtn').onclick = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; store.set('theme', theme); applyTheme(); };
+  $('themeBtn').onclick = (e) => {
+    const go = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; store.set('theme', theme); applyTheme(); };
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+    const r = e.currentTarget.getBoundingClientRect(), x = r.left + 20, y = r.top + r.height / 2;
+    const rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    document.startViewTransition(go).ready.then(() => {
+      document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${rad}px at ${x}px ${y}px)`] },
+        { duration: 600, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
+    }).catch(() => {});
+  };
 
   // settings: the model list
   let draftModels = [];
