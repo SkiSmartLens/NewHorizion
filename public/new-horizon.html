@@ -287,10 +287,6 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
         <span id="themeLabel">Theme: match device</span>
       </button>
-      <button class="side-link" id="discBtn" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
-        Free endpoint notice
-      </button>
     </div>
   </aside>
   <div class="backdrop" id="backdrop"></div>
@@ -327,7 +323,6 @@
           <button class="send" id="sendBtn" type="submit" aria-label="Send"></button>
         </div>
       </form>
-      <p class="fine">Free endpoint: don't share confidential or personal data. Your use is logged. <button type="button" id="discBtn2">Read the notice</button></p>
     </div>
   </div>
 </div>
@@ -346,14 +341,6 @@
   </div>
 </div>
 
-<!-- Free endpoint notice -->
-<div class="overlay" id="discOverlay">
-  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="discTitle">
-    <div class="row"><h2 id="discTitle">Free endpoint notice</h2><button class="x" id="discClose" type="button" aria-label="Close">✕</button></div>
-    <p class="disc">For the free endpoint, please do not upload any confidential information or personal data (such as voices or faces of people). Your use is logged for security purposes and to improve NVIDIA products and services. The logged session data for improvement purposes is not linked to your identity or any persistent identifier. For more information about NVIDIA's data processing practices, see <a href="https://www.nvidia.com/en-us/about-nvidia/privacy-policy/" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. By using this free endpoint, you consent to NVIDIA's collection, recording, and use of such information and the <a href="https://www.nvidia.com/en-us/agreements/api-trial-terms-of-service/" target="_blank" rel="noopener noreferrer">NVIDIA API Trial Terms of Service</a>.</p>
-    <button class="btn accent" id="discOk" type="button">Got it</button>
-  </div>
-</div>
 
 <script>
 (() => {
@@ -368,7 +355,6 @@
   // The built-in model list lives on the server (src/lib/models.ts, served at /api/models).
   // This copy is only used until that loads, or if it can't be reached.
   const FALLBACK_MODELS = [
-    { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', name: 'Nemotron 3', provider: 'openrouter', tags: ['reasoning'] },
     { id: 'google/gemma-4-31b-it:free', name: 'Gemma 4', provider: 'openrouter', tags: ['vision'] },
     { id: 'openai/gpt-oss-120b', name: 'GPT-OSS 120B', provider: 'groq', tags: ['reasoning', 'fast'] }
   ];
@@ -381,8 +367,10 @@
   const MAX_CONTINUES = 2;            // times a cut-off answer is picked up by another round
   const MAX_IMAGES = 4;
 
-  let serverModels = store.get('serverModels', FALLBACK_MODELS);
-  let customModels = store.get('customModels', null);   // set only when the person edits the list
+  const noNvidia = (list) => Array.isArray(list) ? list.filter(m => !String(m.id).startsWith('nvidia/')) : list;
+  let serverModels = noNvidia(store.get('serverModels', FALLBACK_MODELS));
+  let customModels = noNvidia(store.get('customModels', null));
+  if (customModels && !customModels.length) customModels = null;   // set only when the person edits the list
   let models = customModels || serverModels;
   let stats = store.get('stats', {});                    // {id: {rate, ms, n}}
   let chats = store.get('chats', []);
@@ -1220,13 +1208,10 @@
     save(); closeOverlay('settingsOverlay'); render();
   };
 
-  const openDisc = () => { closeDrawer(); openOverlay('discOverlay'); };
-  $('discBtn').onclick = openDisc; $('discBtn2').onclick = openDisc;
-  $('discClose').onclick = () => closeOverlay('discOverlay'); $('discOk').onclick = () => closeOverlay('discOverlay');
-  ['settingsOverlay', 'discOverlay'].forEach(id => $(id).addEventListener('click', (e) => { if (e.target.id === id) closeOverlay(id); }));
+  ['settingsOverlay'].forEach(id => $(id).addEventListener('click', (e) => { if (e.target.id === id) closeOverlay(id); }));
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    ['settingsOverlay', 'discOverlay'].forEach(id => { if ($(id).classList.contains('open')) closeOverlay(id); });
+    ['settingsOverlay'].forEach(id => { if ($(id).classList.contains('open')) closeOverlay(id); });
     closeDrawer();
   });
 
