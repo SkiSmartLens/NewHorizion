@@ -8,6 +8,7 @@
   // apply the saved theme before first paint
   try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('nh_theme')) || 'system'; } catch { document.documentElement.dataset.theme = 'system'; }
 </script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
@@ -60,6 +61,7 @@
   /* ---------- sidebar ---------- */
   aside{background:var(--night);color:#fff;display:flex;flex-direction:column;min-height:0;padding:18px 14px calc(14px + env(safe-area-inset-bottom))}
   .brand{display:flex;align-items:center;gap:10px;padding:2px 6px 18px}
+  .brand svg{flex-shrink:0;filter:drop-shadow(0 4px 10px rgba(251,146,60,.25))}
   .brand h1{margin:0;font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-.4px}
   .new-chat{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:var(--radius);border:1px solid var(--night-line);background:var(--night-2);color:#fff;font-weight:600}
   .new-chat:hover{background:#332E7C}
@@ -119,7 +121,7 @@
   .edit-box .btns{display:flex;gap:8px;justify-content:flex-end}
 
   .bot{display:flex;gap:12px;align-items:flex-start;max-width:100%;min-width:0}
-  .avatar{flex-shrink:0;width:30px;height:30px;border-radius:9px;background:var(--night);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .avatar{flex-shrink:0;width:30px;height:30px;border-radius:9px;overflow:hidden;margin-top:1px;box-shadow:0 0 0 1px var(--line)}
   .bot-col{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
   .who{font-size:12px;font-weight:600;color:var(--muted)}
   .bubble{font-size:15px;line-height:1.62;word-wrap:break-word;color:var(--ink);min-width:0}
@@ -154,6 +156,7 @@
   .source:hover{border-color:var(--accent)}
   .source b{color:var(--accent-text);font-weight:600}
   .source span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .source i{font-style:normal;color:var(--muted);flex-shrink:0}
   .actions{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
   .act{display:flex;align-items:center;gap:6px;min-height:32px;padding:0 8px;border:none;background:none;border-radius:8px;font-size:12.5px;color:var(--muted)}
   .act:hover{background:var(--code-bg);color:var(--ink)}
@@ -185,9 +188,12 @@
 
   /* empty state: the horizon */
   .empty{margin:auto 0;padding:24px 0 8px;display:flex;flex-direction:column;gap:22px}
-  .horizon{position:relative;height:96px;overflow:hidden}
-  .horizon .sun{position:absolute;left:0;bottom:-58px;width:116px;height:116px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#FDBA74 0,#FB923C 55%,rgba(251,146,60,0) 72%)}
-  .horizon .line{position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--dawn),var(--brand) 40%,transparent)}
+  .hero{display:block;width:100%;height:auto;max-height:132px;overflow:visible}
+  .hero .rise{animation:rise 1.5s cubic-bezier(.2,.75,.2,1) both}
+  .hero .reflect{animation:fadein .9s 1s both}
+  .hero .star{fill:var(--muted);opacity:.45}
+  @keyframes rise{from{transform:translateY(52px)}}
+  @keyframes fadein{from{opacity:0}}
   .empty h2{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-1.2px;max-width:14ch}
   .empty p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.55;max-width:56ch}
   .starters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -211,6 +217,8 @@
   .tool-btn{width:40px;height:44px;border-radius:12px;border:1px solid transparent;background:none;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--muted)}
   .tool-btn:hover{background:var(--surface-2);color:var(--ink)}
   .tool-btn[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-text);border-color:var(--accent)}
+  .tool-btn.labeled{width:auto;padding:0 11px 0 9px;gap:6px;font-size:13.5px;font-weight:500}
+  .mode{max-width:780px;margin:8px auto 0;font-size:12px;color:var(--muted);text-align:center;line-height:1.4;min-height:17px}
   .send{width:44px;height:44px;border-radius:14px;border:none;background:var(--brand);display:flex;align-items:center;justify-content:center;flex-shrink:0}
   .send:disabled{opacity:.4;cursor:default}
   .send.stop{background:var(--ink)}
@@ -255,17 +263,41 @@
     .user-wrap{max-width:88%}
     .chat-item .tool{opacity:1}
     .pair{grid-template-columns:1fr}
-    .tool-btn{width:36px}
+    .tool-btn,.tool-btn.labeled{width:36px;padding:0}
+    .tool-btn .lbl{display:none}
+    .mode{font-size:11.5px;margin-top:6px}
     .mrow input.name{flex-basis:34%}
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<!-- New Horizon mark: a sun rising over a still horizon, its light reflected below -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="nh-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17143F"/><stop offset=".62" stop-color="#3B30B8"/><stop offset="1" stop-color="#5B4FE6"/></linearGradient>
+    <linearGradient id="nh-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE4C2"/><stop offset="1" stop-color="#FB923C"/></linearGradient>
+    <radialGradient id="nh-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FDBA74" stop-opacity=".6"/><stop offset="1" stop-color="#FDBA74" stop-opacity="0"/></radialGradient>
+    <clipPath id="nh-tile"><rect width="34" height="34" rx="10"/></clipPath>
+    <symbol id="nh-logo" viewBox="0 0 34 34">
+      <g clip-path="url(#nh-tile)">
+        <rect width="34" height="34" fill="url(#nh-sky)"/>
+        <ellipse cx="17" cy="21" rx="14" ry="10" fill="url(#nh-glow)"/>
+        <circle cx="25.5" cy="7.5" r="1" fill="#fff" opacity=".9"/>
+        <circle cx="8.5" cy="10" r=".7" fill="#fff" opacity=".55"/>
+        <path d="M9.5 21a7.5 7.5 0 0 1 15 0z" fill="url(#nh-sun)"/>
+        <rect y="21" width="34" height="13" fill="#17143F" opacity=".5"/>
+        <path d="M3.5 21h27" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M11.5 24.7h11" stroke="#FDBA74" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>
+        <path d="M14 27.9h6" stroke="#FDBA74" stroke-width="1.5" stroke-linecap="round" opacity=".5"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
 <div class="shell" id="shell">
   <aside aria-label="Your chats">
     <div class="brand">
-      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#4338CA"/><path d="M7 22h20" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M11 22a6 6 0 0 1 12 0" fill="none" stroke="#FDBA74" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <svg width="36" height="36" aria-hidden="true"><use href="#nh-logo"/></svg>
       <h1>New Horizon AI</h1>
     </div>
     <button class="new-chat" id="newChatBtn" type="button">
@@ -314,15 +346,18 @@
           <input type="file" id="fileInput" accept="image/*" multiple hidden>
           <label for="input" class="sr">Message</label>
           <textarea id="input" rows="1" placeholder="Ask anything…"></textarea>
-          <button class="tool-btn" id="webBtn" type="button" aria-pressed="false" aria-label="Search the web for every message" title="Search the web for every message. When off, it still searches for questions about recent events.">
+          <button class="tool-btn labeled" id="webBtn" type="button" aria-pressed="false" aria-label="Search the web for every message" title="Search the web for every message. When off, it still searches for questions about recent events.">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>
+            <span class="lbl">Web</span>
           </button>
-          <button class="tool-btn" id="twoBtn" type="button" aria-pressed="false" aria-label="Ask two models and compare" title="Ask two models at once and compare their answers (uses twice the free quota)">
+          <button class="tool-btn labeled" id="twoBtn" type="button" aria-pressed="false" aria-label="Ask two models and compare" title="Ask two models at once and compare their answers (uses twice the free quota)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="16" rx="2"/></svg>
+            <span class="lbl">Compare</span>
           </button>
           <button class="send" id="sendBtn" type="submit" aria-label="Send"></button>
         </div>
       </form>
+      <p class="mode" id="modeHint" aria-live="polite"></p>
     </div>
   </div>
 </div>
@@ -422,7 +457,7 @@
   // =====================================================================
   const CODE_RE = /```|\b(code|function|bug|error|exception|stack ?trace|compile|regex|sql|python|javascript|typescript|java|c\+\+|c#|rust|golang|html|css|react|algorithm|debug|refactor|api|json)\b/i;
   const MATH_RE = /\b(solve|prove|proof|equation|integral|derivative|calculate|probability|theorem|algebra|geometry|statistics|math)\b|\d+\s*[-+*/^×÷=]\s*\d+/i;
-  const RECENT_RE = /\b(today|tonight|yesterday|latest|current(ly)?|news|this (week|month|year)|right now|recent(ly)?|price of|stock price|score|weather|who won|released?|announced?|20(2[5-9]|3\d))\b/i;
+  const RECENT_RE = /\b(today|tonight|yesterday|latest|current(ly)?|news|this (week|month|year)|right now|recent(ly)?|price of|stock price|score|weather|who won|released?|announced?|election|release date|forecast|schedule|stock|20(2[5-9]|3\d))\b/i;
 
   function classify(text, hasImages) {
     if (hasImages) return 'vision';
@@ -494,7 +529,7 @@
   // =====================================================================
   // rendering
   // =====================================================================
-  const AVATAR = '<svg width="18" height="18" viewBox="0 0 34 34" aria-hidden="true"><path d="M5 22h24" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M10 22a7 7 0 0 1 14 0" fill="none" stroke="#FDBA74" stroke-width="3" stroke-linecap="round"/></svg>';
+  const AVATAR = '<svg width="30" height="30" aria-hidden="true"><use href="#nh-logo"/></svg>';
   const ICON = {
     pin: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 4 3v2H6v-2l4-3-1-6zM12 15v6"/></svg>',
     edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>',
@@ -545,7 +580,7 @@
   const STARTERS = [
     ['Explain something', 'How do index funds work, in plain words?'],
     ['Plan something', 'Make a 3-day study plan for a chemistry test'],
-    ['Check the news', "What's the latest news in AI this week?"],
+    ['Catch up on news', "What's the latest news in AI this week?"],
     ['Fix something', 'Why does my JavaScript fetch return a CORS error?']
   ];
 
@@ -553,9 +588,26 @@
     const c = chat(); msgEl.innerHTML = '';
     if (!c || !c.messages.length) {
       const e = document.createElement('div'); e.className = 'empty';
-      e.innerHTML = `<div class="horizon" aria-hidden="true"><div class="sun"></div><div class="line"></div></div>
+      e.innerHTML = `<svg class="hero" viewBox="0 0 740 132" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id="hero-sky"><rect width="740" height="96"/></clipPath>
+            <linearGradient id="hero-line" x1="0" x2="1"><stop offset="0" stop-color="#FB923C"/><stop offset=".4" style="stop-color:var(--brand)"/><stop offset="1" style="stop-color:var(--brand);stop-opacity:0"/></linearGradient>
+            <radialGradient id="hero-glow"><stop offset="0" stop-color="#FDBA74" stop-opacity=".55"/><stop offset="1" stop-color="#FDBA74" stop-opacity="0"/></radialGradient>
+          </defs>
+          <circle class="star" cx="220" cy="22" r="1.6"/><circle class="star" cx="318" cy="48" r="1.2"/><circle class="star" cx="430" cy="16" r="1.8"/><circle class="star" cx="560" cy="40" r="1.2"/><circle class="star" cx="660" cy="20" r="1.5"/>
+          <g clip-path="url(#hero-sky)"><g class="rise">
+            <circle cx="84" cy="96" r="84" fill="url(#hero-glow)"/>
+            <circle cx="84" cy="96" r="46" fill="url(#nh-sun)"/>
+          </g></g>
+          <rect x="0" y="95" width="740" height="2" rx="1" fill="url(#hero-line)"/>
+          <g class="reflect" fill="#FB923C">
+            <rect x="48" y="106" width="72" height="3" rx="1.5" opacity=".55"/>
+            <rect x="62" y="116" width="44" height="3" rx="1.5" opacity=".35"/>
+            <rect x="76" y="126" width="16" height="3" rx="1.5" opacity=".2"/>
+          </g>
+        </svg>
         <h2>What are you working on?</h2>
-        <p>Ask anything, attach a photo, or turn on web search. ${models.length} free AI models work as a team: each message goes to the one best suited to it, and if one runs out or stumbles, the next picks up without you losing a word.</p>
+        <p>Ask anything, attach a photo, or search the web. ${models.length} free AI models work as a team: each message goes to the one best suited to it, and if one runs out or stumbles, the next picks up without you losing a word.</p>
         <div class="starters"></div>`;
       const box = e.querySelector('.starters');
       STARTERS.forEach(([t, q]) => {
@@ -584,7 +636,7 @@
   function whoLabel(m) {
     let s = m.combinedFrom ? `${modelName(m.model)}, combining ${m.combinedFrom.map(modelName).join(' and ')}` : modelName(m.model);
     if (m.continuedBy && m.continuedBy.length) s += ` · continued by ${[...new Set(m.continuedBy)].map(modelName).join(', ')}`;
-    if (m.searched) s += ' · searched the web';
+    if (m.searched) s += m.searched === 'wikipedia' ? ' · checked Wikipedia' : ' · searched the web';
     return s;
   }
 
@@ -625,7 +677,9 @@
     sources.forEach((s, i) => {
       const a = document.createElement('a'); a.className = 'source'; a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = s.title;
       let host = ''; try { host = new URL(s.url).hostname.replace(/^www\./, ''); } catch {}
-      a.innerHTML = `<b>${i + 1}</b><span>${esc(host || s.title)}</span>`;
+      const d = s.date ? new Date(s.date) : null;
+      const when = d && !isNaN(d) ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+      a.innerHTML = `<b>${i + 1}</b><span>${esc(host || s.title)}</span>${when ? `<i>${esc(when)}</i>` : ''}`;
       box.appendChild(a);
     });
     return box;
@@ -751,6 +805,11 @@
     input.placeholder = !c || !c.messages.length ? (pinned ? `Ask ${pinned}…` : 'Ask anything…') : (pinned ? `Reply to ${pinned}…` : 'Reply…');
     $('webBtn').setAttribute('aria-pressed', prefs.web ? 'true' : 'false');
     $('twoBtn').setAttribute('aria-pressed', prefs.two ? 'true' : 'false');
+    const hints = [];
+    if (prefs.web) hints.push('Web search is on: every answer checks the web and cites its sources.');
+    else hints.push('Questions about recent events search the web automatically.');
+    if (prefs.two) hints.push('Compare is on: two models answer each message side by side.');
+    $('modeHint').textContent = hints.join(' ');
   }
 
   function pinModel(id) {
@@ -771,7 +830,7 @@
   // =====================================================================
   const turnText = (m) => (m.pair ? m.pair[m.chosen || 0].content : m.content) || '';
 
-  function systemPrompt(c, sources, trimmed) {
+  function systemPrompt(c, sources, trimmed, answer) {
     const today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     const lines = [
       `You are New Horizon AI, a sharp, friendly assistant. Today is ${today}.`,
@@ -781,7 +840,8 @@
     ];
     if (sources && sources.length) {
       lines.push(`You were given fresh web search results for the latest message. Use them for anything recent or factual, cite them inline as [1], [2] matching the numbers below, and say so if they don't answer the question.\n\nWeb results:\n` +
-        sources.map((s, i) => `[${i + 1}] ${s.title} (${s.url})\n${s.snippet}`).join('\n\n'));
+        sources.map((s, i) => `[${i + 1}] ${s.title} (${s.url})${s.date ? ` published ${s.date}` : ''}\n${s.snippet}`).join('\n\n') +
+        (answer ? `\n\nSearch engine summary (check it against the results above): ${answer}` : ''));
     } else {
       lines.push(`You have no internet access for this message, so don't claim to have looked anything up.`);
     }
@@ -790,7 +850,7 @@
   }
 
   // Images only ride along on the newest message, so later text-only turns can go to any model.
-  function buildMessages(c, sources) {
+  function buildMessages(c, sources, answer) {
     const turns = c.messages.filter(m => m.role === 'user' || m.role === 'assistant');
     const lastUser = turns.map(m => m.role).lastIndexOf('user');
     const conv = turns.map((m, i) => {
@@ -807,7 +867,7 @@
     while (start > 0 && (used + len(conv[start - 1]) <= HISTORY_CHAR_BUDGET || start === conv.length)) used += len(conv[--start]);
     const kept = conv.slice(start);
     while (kept.length && kept[0].role !== 'user') kept.shift();
-    return [{ role: 'system', content: systemPrompt(c, sources, start > 0) }, ...kept];
+    return [{ role: 'system', content: systemPrompt(c, sources, start > 0, answer) }, ...kept];
   }
 
   // =====================================================================
@@ -930,10 +990,10 @@
     signal.addEventListener('abort', () => ctrl.abort());
     try {
       const res = await fetch('/api/search?q=' + encodeURIComponent(q.slice(0, 280)), { signal: ctrl.signal });
-      if (!res.ok) return [];
+      if (!res.ok) return { results: [] };
       const j = await res.json();
-      return (j.results || []).slice(0, 6);
-    } catch { return []; } finally { clearTimeout(t); }
+      return { results: (j.results || []).slice(0, 6), answer: j.answer || '', via: j.source || '' };
+    } catch { return { results: [] }; } finally { clearTimeout(t); }
   }
 
   async function runTurn(opts = {}) {
@@ -950,18 +1010,20 @@
     if (!ranked.length) { c.pendingFail = { vision: kind === 'vision', detail: '' }; return finish(); }
 
     // web search: always when the globe is on, otherwise for clearly time-sensitive questions
-    let sources = null;
+    let sources = null, searchVia = '', searchAnswer = '';
     const wantSearch = prefs.web || RECENT_RE.test(u.content || '');
     let view = null;
     if (wantSearch && u.content) {
       view = addBot(null, '', ''); view.body.innerHTML = '<span class="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>Searching the web…</span>';
       scrollDown(true);
-      sources = await webSearch(u.content, turn.signal);
+      const found = await webSearch(u.content, turn.signal);
       if (turn.signal.aborted) { view.wrap.remove(); return finish(); }
       view.wrap.remove(); view = null;
-      if (!sources.length) { sources = null; addNote('Web search found nothing, so this answer uses what the model already knows'); }
+      sources = found.results.length ? found.results : null;
+      searchVia = found.via || 'web'; searchAnswer = found.answer || '';
+      if (!sources) addNote('Web search found nothing, so this answer uses what the model already knows');
     }
-    const messages = buildMessages(c, sources);
+    const messages = buildMessages(c, sources, searchAnswer);
     const two = prefs.two && !opts.single && ranked.length > 1;
 
     if (!two) {
@@ -972,7 +1034,7 @@
       });
       if (r.failed) { view.wrap.remove(); c.pendingFail = { vision: kind === 'vision', detail: r.error }; return finish(); }
       if (!r.text.trim() && r.stopped) { view.wrap.remove(); return finish(); }
-      c.messages.push({ role: 'assistant', content: r.text + (r.stopped ? '\n\n*(stopped)*' : ''), model: r.model, reasoning: r.reasoning, sources: sources || undefined, searched: !!sources, continuedBy: r.continuedBy.length ? r.continuedBy : undefined });
+      c.messages.push({ role: 'assistant', content: r.text + (r.stopped ? '\n\n*(stopped)*' : ''), model: r.model, reasoning: r.reasoning, sources: sources || undefined, searched: sources ? searchVia : undefined, continuedBy: r.continuedBy.length ? r.continuedBy : undefined });
       if (c.topic === 'New chat' && !c.renamed) makeTopic(c);
       return finish();
     }
@@ -990,7 +1052,7 @@
     ]);
     const good = [a, b].filter(x => !x.failed && x.text.trim());
     if (!good.length) { wrap.remove(); c.pendingFail = { detail: a.error || b.error }; return finish(); }
-    const base = { role: 'assistant', sources: sources || undefined, searched: !!sources };
+    const base = { role: 'assistant', sources: sources || undefined, searched: sources ? searchVia : undefined };
     if (good.length === 1) {
       const g = good[0];
       c.messages.push({ ...base, content: g.text, model: g.model, reasoning: g.reasoning, continuedBy: g.continuedBy.length ? g.continuedBy : undefined });

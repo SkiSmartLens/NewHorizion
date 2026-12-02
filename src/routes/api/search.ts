@@ -7,6 +7,11 @@ interface Result {
   title: string;
   url: string;
   snippet: string;
+  date?: string | undefined;
+}
+interface Found {
+  results: Result[];
+  answer?: string | undefined;
 }
 
 const TIMEOUT_MS = 8000;
@@ -27,19 +32,49 @@ const decode = (s: string) =>
 
 const timeout = () => AbortSignal.timeout(TIMEOUT_MS);
 
-async function tavily(q: string, key: string): Promise<Result[]> {
+// Time-sensitive questions use Tavily's news index, limited to recent days.
+function freshness(q: string): {
+  topic: "news" | "general";
+  time_range?: "day" | "week" | "month";
+} {
+  if (/\b(today|tonight|right now|this morning|breaking|live)\b/i.test(q))
+    return { topic: "news", time_range: "day" };
+  if (/\b(this week|yesterday|latest|recent(ly)?|news|just (announced|released))\b/i.test(q))
+    return { topic: "news", time_range: "week" };
+  if (/\b(this month)\b/i.test(q)) return { topic: "news", time_range: "month" };
+  return { topic: "general" };
+}
+
+async function tavily(q: string, key: string): Promise<Found> {
   const r = await fetch("https://api.tavily.com/search", {
     method: "POST",
     signal: timeout(),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ query: q, max_results: MAX_RESULTS }),
+    body: JSON.stringify({
+      query: q,
+      max_results: MAX_RESULTS,
+      search_depth: "basic",
+      include_answer: "basic",
+      ...freshness(q),
+    }),
   });
   if (!r.ok) throw new Error(`Tavily ${r.status}`);
-  const j = (await r.json()) as { results?: { title: string; url: string; content: string }[] };
-  return (j.results ?? []).map((x) => ({ title: x.title, url: x.url, snippet: x.content }));
+  const j = (await r.json()) as {
+    answer?: string | null;
+    results?: { title: string; url: string; content: string; published_date?: string }[];
+  };
+  return {
+    answer: j.answer || undefined,
+    results: (j.results ?? []).map((x) => ({
+      title: x.title,
+      url: x.url,
+      snippet: (x.content || "").slice(0, 700),
+      date: x.published_date || undefined,
+    })),
+  };
 }
 
-async function brave(q: string, key: string): Promise<Result[]> {
+async function brave(q: string, key: string): Promise<Found> {
   const r = await fetch(
     `https://api.search.brave.com/res/v1/web/search?count=${MAX_RESULTS}&q=${encodeURIComponent(q)}`,
     {
@@ -51,25 +86,29 @@ async function brave(q: string, key: string): Promise<Result[]> {
   const j = (await r.json()) as {
     web?: { results?: { title: string; url: string; description: string }[] };
   };
-  return (j.web?.results ?? []).map((x) => ({
-    title: decode(x.title),
-    url: x.url,
-    snippet: decode(x.description),
-  }));
+  return {
+    results: (j.web?.results ?? []).map((x) => ({
+      title: decode(x.title),
+      url: x.url,
+      snippet: decode(x.description),
+    })),
+  };
 }
 
-async function wikipedia(q: string): Promise<Result[]> {
+async function wikipedia(q: string): Promise<Found> {
   const r = await fetch(
     `https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=${MAX_RESULTS}&srsearch=${encodeURIComponent(q)}`,
     { signal: timeout(), headers: { "User-Agent": "NewHorizonAI/1.0" } },
   );
   if (!r.ok) throw new Error(`Wikipedia ${r.status}`);
   const j = (await r.json()) as { query?: { search?: { title: string; snippet: string }[] } };
-  return (j.query?.search ?? []).map((x) => ({
-    title: x.title,
-    url: `https://en.wikipedia.org/wiki/${encodeURIComponent(x.title.replace(/ /g, "_"))}`,
-    snippet: decode(x.snippet),
-  }));
+  return {
+    results: (j.query?.search ?? []).map((x) => ({
+      title: x.title,
+      url: `https://en.wikipedia.org/wiki/${encodeURIComponent(x.title.replace(/ /g, "_"))}`,
+      snippet: decode(x.snippet),
+    })),
+  };
 }
 
 export const Route = createFileRoute("/api/search")({
@@ -79,7 +118,7 @@ export const Route = createFileRoute("/api/search")({
         const q = (new URL(request.url).searchParams.get("q") ?? "").trim().slice(0, 300);
         if (!q) return Response.json({ error: { message: "Missing q" } }, { status: 400 });
 
-        const sources: [string, () => Promise<Result[]>][] = [];
+        const sources: [string, () => Promise<Found>][] = [];
         const tavilyKey = process.env["TAVILY_API_KEY"];
         const braveKey = process.env["BRAVE_API_KEY"];
         if (tavilyKey) sources.push(["tavily", () => tavily(q, tavilyKey)]);
@@ -88,15 +127,16 @@ export const Route = createFileRoute("/api/search")({
 
         for (const [source, run] of sources) {
           try {
-            const results = (await run()).filter((r) => r.title && r.url).slice(0, MAX_RESULTS);
+            const found = await run();
+            const results = found.results.filter((r) => r.title && r.url).slice(0, MAX_RESULTS);
             if (results.length) {
               return Response.json(
-                { source, results },
+                { source, answer: found.answer, results },
                 { headers: { "Cache-Control": "public, max-age=600" } },
               );
             }
-          } catch {
-            /* try the next source */
+          } catch (e) {
+            console.error(`search via ${source} failed:`, e);
           }
         }
         return Response.json({ source: null, results: [] });
