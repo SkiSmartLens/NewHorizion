@@ -14,3 +14,4 @@
 - /api/chat takes an ordered `candidates` list and fails over between them server-side; /api/search uses TAVILY_API_KEY or BRAVE_API_KEY if set, otherwise Wikipedia.
 - After changing public/new-horizon.html, bump the `?v=` number in src/routes/index.tsx.
 - Accounts are username + password: the UI maps a username to a synthetic email (<name>@users.newhorizon.app) with auto-confirm on, since there is no real email; password reset by email is not possible. Guest chats stay in localStorage; signed-in chats save to public.profiles.chats (images stripped).
+- Hurty (provider `hurty`) has no fixed URL: `src/lib/hurty.ts` reads its Hugging Face status note per request and uses `<url>/v1`; key is the HURTY_API_KEY secret. Server routes replace Supabase Edge Functions on this stack.

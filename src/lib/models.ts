@@ -6,7 +6,7 @@
 //   fast:      tried first for short, simple messages
 //   vision:    can read images; only these models get messages with pictures
 export type ModelTag = "reasoning" | "fast" | "vision";
-export type Provider = "openrouter" | "groq";
+export type Provider = "openrouter" | "groq" | "hurty";
 export interface ModelInfo {
   id: string;
   name: string;
@@ -28,5 +28,6 @@ export const DEFAULT_MODELS: ModelInfo[] = [
     provider: "groq",
     tags: ["reasoning", "fast"],
   },
+  { id: "gemma3:270m", name: "Hurty", provider: "hurty", tags: ["fast"] },
   { id: "qwen/qwen3.8-27b", name: "Qwen 3.8", provider: "groq", tags: ["fast"] },
 ];

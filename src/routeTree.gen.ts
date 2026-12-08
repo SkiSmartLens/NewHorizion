@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiModelsRouteImport } from './routes/api/models'
 import { Route as ApiSearchRouteImport } from './routes/api/search'
+import { Route as ApiHurtyModelsRouteImport } from './routes/api/hurty/models'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const ApiSearchRoute = ApiSearchRouteImport.update({
   path: '/api/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHurtyModelsRoute = ApiHurtyModelsRouteImport.update({
+  id: '/api/hurty/models',
+  path: '/api/hurty/models',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/chat': typeof ApiChatRoute
   '/api/models': typeof ApiModelsRoute
   '/api/search': typeof ApiSearchRoute
+  '/api/hurty/models': typeof ApiHurtyModelsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/chat': typeof ApiChatRoute
   '/api/models': typeof ApiModelsRoute
   '/api/search': typeof ApiSearchRoute
+  '/api/hurty/models': typeof ApiHurtyModelsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,21 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/api/models': typeof ApiModelsRoute
   '/api/search': typeof ApiSearchRoute
+  '/api/hurty/models': typeof ApiHurtyModelsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/chat' | '/api/models' | '/api/search'
+  fullPaths:
+    '/' | '/api/chat' | '/api/models' | '/api/search' | '/api/hurty/models'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/chat' | '/api/models' | '/api/search'
-  id: '__root__' | '/' | '/api/chat' | '/api/models' | '/api/search'
+  to: '/' | '/api/chat' | '/api/models' | '/api/search' | '/api/hurty/models'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/chat'
+    | '/api/models'
+    | '/api/search'
+    | '/api/hurty/models'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +83,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRoute
   ApiModelsRoute: typeof ApiModelsRoute
   ApiSearchRoute: typeof ApiSearchRoute
+  ApiHurtyModelsRoute: typeof ApiHurtyModelsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +116,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/hurty/models': {
+      id: '/api/hurty/models'
+      path: '/api/hurty/models'
+      fullPath: '/api/hurty/models'
+      preLoaderRoute: typeof ApiHurtyModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +131,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRoute,
   ApiModelsRoute: ApiModelsRoute,
   ApiSearchRoute: ApiSearchRoute,
+  ApiHurtyModelsRoute: ApiHurtyModelsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

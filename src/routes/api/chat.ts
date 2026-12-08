@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { hurtyBase } from "../../lib/hurty";
 
 // Chat proxy with failover. The page sends the models to try, in order; the server tries each
 // one until a model actually starts answering, and streams that answer back. API keys never
@@ -13,6 +14,8 @@ import { createFileRoute } from "@tanstack/react-router";
 const PROVIDERS = {
   groq: { url: "https://api.groq.com/openai/v1/chat/completions", key: "GROQ_API_KEY" },
   openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", key: "OPENROUTER_API_KEY" },
+  // Hurty's address changes; it is looked up from its status note on each request.
+  hurty: { url: "", key: "HURTY_API_KEY" },
 } as const;
 type ProviderName = keyof typeof PROVIDERS;
 
@@ -134,6 +137,15 @@ export const Route = createFileRoute("/api/chat")({
                 );
                 continue;
               }
+              let url: string = p.url;
+              if (provider === "hurty") {
+                const base = await hurtyBase();
+                if (!base) {
+                  send(event({ nh: "failed", model, limit: false, error: "Hurty is offline" }));
+                  continue;
+                }
+                url = `${base}/chat/completions`;
+              }
               const t0 = Date.now();
               const ctrl = new AbortController();
               current = ctrl;
@@ -149,7 +161,7 @@ export const Route = createFileRoute("/api/chat")({
               let res: Response;
               const connectTimer = setTimeout(() => ctrl.abort(), CONNECT_TIMEOUT_MS);
               try {
-                res = await fetch(p.url, {
+                res = await fetch(url, {
                   method: "POST",
                   headers,
                   signal: ctrl.signal,
